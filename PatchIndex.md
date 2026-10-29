@@ -90,12 +90,14 @@ map is empty and both players log `hx:938 … was not on the contestants list!`.
 
 | id | purpose | VA | file | original | patch | status |
 |---|---|---|---|---|---|---|
-| C1 | rebuild the map at `StartingRound` instead of `WaitingForPlayers` | `0x140B80E9B` (displacement at `0x140B80E9E`) | `0xB8029E` | `26 51 04 03` | `56 51 04 03` | verified; **no effect alone**, harmless |
+| C1 | rebuild the map at `StartingRound` instead of `WaitingForPlayers` | `0x140B80E9B` (displacement at `0x140B80E9E`) | `0xB8029E` | `26 51 04 03` | `56 51 04 03` | **applied** (`ni16`) — required for a late joiner; no effect alone |
 | C2 | membership test always passes | `0x140B97EC8` | `0xB972C8` | `0F 85 53 04 00 00` | `E9 54 04 00 00 90` | **refuted** — the found path dereferences the null record (crash) |
 | C3 | key by display name: consumer calls | `0x140B97E6F`, `0x140B97F68` | `0xB9726F`, `0xB97368` | `E8 CC 01 C5 FF`, `E8 D3 00 C5 FF` | `E8 2C 27 D0 FF`, `E8 33 26 D0 FF` | **refuted** (R1044) — keys become non-empty, map stays empty |
 | C3′ | key by display name: producer reads `+0x10/+0x18` | `0x140B8111A`, `0x140B81124` | `0xB8051A`, `0xB80524` | `8B 83 88 00 00 00`, `48 8B 83 90 00 00 00` | `8B 83 10 00 00 00`, `48 8B 83 18 00 00 00` | **refuted** (R1044) |
-| C4 | populate `PlayerState.playerIID` from `LoggedInPlayer` | `FUN_140D46E30` (cave) | — | — | designed in `runtime/CONTESTANTS_FIX.md` | proposed |
+| C4 | populate `playerIID` in `initializePlayerState` (cave) | `0x140D46E30` | hook `0xD46A35` | `48 89 5C 24 10` | `E9 2B 1D D7 02` + 125-byte stub at `0x143AB8B60` | **applied** (`ni15`+), see C5 |
+| C5 | joiner: length test instead of pointer test in the stub | `0x143AB8D79`, `0x143AB8D85` | `0x3AB7D79`, `0x3AB7D85` | `4D 85 C9` | `85 C0 90` | **applied** (`ni16`) — makes the name fallback fire for a zero-length session id |
 
+C4 + C5 are the working fix (`runtime/contestants/apply_contestants_fix.py --mode cave2 --with-phase`);
 C3/C3′ change only the message (`Player DevUser (DevUser)`); the record builder
 `FUN_140B7F560` still receives the null `playerIID` and registers nothing. C1 is therefore a
 prerequisite for any *timing* reason only; the real fix is C4.
@@ -155,8 +157,8 @@ a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-j
 
 | class | count |
 |---|---|
-| applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, L1, R1 |
-| applied, no effect on the target problem | M1, G6, H10, C1 |
+| applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, L1, R1, C1, C4, C5 |
+| applied, no effect on the target problem | M1, G6, H10 |
 | verified on a copy, never run | G8, G9, G10, H14, P5b, S1, J1, R2 |
 | refuted | G7, J2, J3, H12-with-joiner, H10-with-joiner, L3, C2, C3, C3' |
 | proposed only | L2, H11 |
@@ -168,5 +170,6 @@ a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-j
 `runtime/NULL_IDENTITY_HOST.md` §3, `runtime/PHASE_ADVANCE_GATES.md` §4.1,
 `runtime/MATCHOVER_FATAL.md` §3, `runtime/GC_ABORT_ON_TIMEOUT.md` §2–§8,
 `runtime/GC_LIVENESS_PATCH.md` §2–§5, `runtime/GC_HEAP_TARGET.md` §3,
-`runtime/WAITURL_CRASH.md`, `runtime/CONTESTANTS_LIST.md`, `runtime/MATCH_PAWN.md`, `runtime/POST_MATCH_LOOP.md`,
+`runtime/WAITURL_CRASH.md`, `runtime/CONTESTANTS_LIST.md`, `runtime/CONTESTANTS_FIX.md`, `runtime/JOINER_IDENTITY.md`,
+`runtime/MATCH_PAWN.md`, `runtime/POST_MATCH_LOOP.md`,
 `MODLOG.md` R974–R1044.
