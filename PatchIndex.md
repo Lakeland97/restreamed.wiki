@@ -82,6 +82,24 @@ reachable only from the report's completion callback. S1/S2 without M2 gives "al
 MatchOver". A bare `ret` at `0x14071F010` is worse than a call-site NOP: three other tables/sites
 dispatch slot `+0x280`.
 
+## Contestants / scoring
+
+`DedicatedServerManager.updateMatchData` (`0x140B97C20`) looks each player up in the `StringMap` at
+`this+0xC8`, keyed by `SLPlayerState.playerIID`. A listen host leaves that property empty, so the
+map is empty and both players log `hx:938 … was not on the contestants list!`.
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| C1 | rebuild the map at `StartingRound` instead of `WaitingForPlayers` | `0x140B80E9B` (displacement at `0x140B80E9E`) | `0xB8029E` | `26 51 04 03` | `56 51 04 03` | verified; **no effect alone**, harmless |
+| C2 | membership test always passes | `0x140B97EC8` | `0xB972C8` | `0F 85 53 04 00 00` | `E9 54 04 00 00 90` | **refuted** — the found path dereferences the null record (crash) |
+| C3 | key by display name: consumer calls | `0x140B97E6F`, `0x140B97F68` | `0xB9726F`, `0xB97368` | `E8 CC 01 C5 FF`, `E8 D3 00 C5 FF` | `E8 2C 27 D0 FF`, `E8 33 26 D0 FF` | **refuted** (R1044) — keys become non-empty, map stays empty |
+| C3′ | key by display name: producer reads `+0x10/+0x18` | `0x140B8111A`, `0x140B81124` | `0xB8051A`, `0xB80524` | `8B 83 88 00 00 00`, `48 8B 83 90 00 00 00` | `8B 83 10 00 00 00`, `48 8B 83 18 00 00 00` | **refuted** (R1044) |
+| C4 | populate `PlayerState.playerIID` from `LoggedInPlayer` | `FUN_140D46E30` (cave) | — | — | designed in `runtime/CONTESTANTS_FIX.md` | proposed |
+
+C3/C3′ change only the message (`Player DevUser (DevUser)`); the record builder
+`FUN_140B7F560` still receives the null `playerIID` and registers nothing. C1 is therefore a
+prerequisite for any *timing* reason only; the real fix is C4.
+
 ## GC
 
 | id | purpose | VA | file | original | patch | status |
@@ -126,9 +144,9 @@ a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-j
 | class | count |
 |---|---|
 | applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, L1 |
-| applied, no effect on the target problem | M1, G6, H10 |
+| applied, no effect on the target problem | M1, G6, H10, C1 |
 | verified on a copy, never run | G8, G9, G10, H14, P5b, S1, J1 |
-| refuted | G7, J2, J3, H12-with-joiner, H10-with-joiner, L3 |
+| refuted | G7, J2, J3, H12-with-joiner, H10-with-joiner, L3, C2, C3, C3' |
 | proposed only | L2, H11 |
 
 ## Evidence
@@ -138,4 +156,5 @@ a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-j
 `runtime/NULL_IDENTITY_HOST.md` §3, `runtime/PHASE_ADVANCE_GATES.md` §4.1,
 `runtime/MATCHOVER_FATAL.md` §3, `runtime/GC_ABORT_ON_TIMEOUT.md` §2–§8,
 `runtime/GC_LIVENESS_PATCH.md` §2–§5, `runtime/GC_HEAP_TARGET.md` §3,
-`runtime/WAITURL_CRASH.md`, `MODLOG.md` R974–R1038.
+`runtime/WAITURL_CRASH.md`, `runtime/CONTESTANTS_LIST.md`, `runtime/POST_MATCH_LOOP.md`,
+`MODLOG.md` R974–R1044.

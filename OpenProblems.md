@@ -22,9 +22,16 @@ ni11 host run immediately before `MatchOver`.
 `SeekPlayerState` entries are not registered there. `Player Player ()` suggests the host's own entry
 also carries an empty display name, so name resolution and list membership may be separate defects.
 
-**Next step.** Static trace of `DedicatedServerManager.hx:938` and its list field: find every writer,
-identify the registration call (likely a phase or `PlayerState` hook that a standalone listen host
-never runs), and decide whether to call it from the host bootstrap or patch the read.
+**Attempts.** Traced in `runtime/CONTESTANTS_LIST.md`: the only local producer is the
+`WaitingForPlayers` rebuild, keyed by `LoggedInPlayer.playerIID`, and that field is null on a listen
+host. Re-keying both sides by display name (R1044) made the message non-empty
+(`Player DevUser (DevUser)`) but left the map empty, because the record builder also receives the
+null id and registers nothing.
+
+**Next step.** Populate the identity: a cave on the path that creates the listen host's
+`LoggedInPlayer` (or inside `initializePlayerState`) that writes `playerIID` from the populated
+`name`/`playerSessionID` and calls `FUN_1407EA900(playerState, iid)` so the UE property matches.
+Design in `runtime/CONTESTANTS_FIX.md`.
 
 **Note.** The earlier blocker in this slot — the round not waiting for a second player — is fixed
 by the variant-B predicate (R1040, [ListenHost](ListenHost#waiting-for-a-second-player)).
