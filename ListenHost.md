@@ -1,0 +1,297 @@
+# ListenHost
+
+The shipped product never ran a listen server. A client-hosted world is rejected by one explicit
+variant check in `SLGameMode.StartPlay`, then by a chain of session/registration gates. This page is
+the working host: the patches, the configuration, the lifecycle that results, and the two crashes
+that were removed.
+
+## The StartPlay gate
+
+`SLGameMode.StartPlay` is `FUN_1407b21e0` (`0x1407b21e0`–`0x1407b3052`). Variant resolution:
+
+```
+?variant=nohost → NoHost   (tag 1, DAT_143bc7180)
+?variant=solo   → Solo     (tag 2, DAT_143bc7188)
+otherwise       → the game-mode getter (Hosted = 0)
+```
+
+`Solo` compares the net mode against `NM_Standalone` (`0x1407b2665`); every other tag compares
+against `NM_DedicatedServer` (`0x1407b2a0d`). The compare helper returns 0 on equality
+(`0x1407b2a29` → `0x14107fe90`), so `je 0x1407b2d98` at `0x1407b2a30` is the **success** path. A
+listen world is `NM_ListenServer`, so `al = 1`, the `je` is not taken, and the "requires
+DedicatedServer NetMode" builder at `0x1407b2a36`–`0x1407b2d92` runs.
+
+The resulting `Fatal` is a *log*, not a throw: the literal `"Fatal"` (`0x142e3cf90`) is upper-cased
+by `FUN_140541f20` (`toupper`), matched against `"FATAL"` (`0x142ec8da8`), and routed to
+`FUN_14135c3e0(L"Fatal error:", …)`. Whether that terminal handler exits in this Shipping build was
+never executed; the patch makes the success branch explicit either way. **[OBS chain; UNK exit]**
+
+| id | VA | file | original | patch | effect |
+|---|---|---|---|---|---|
+| **H1** | `0x1407b2a2e` | `0x7b1e2e` | `84 c0` (`test al,al`) | `31 c0` (`xor eax,eax`) | `je` becomes unconditional; `eax` is dead at `0x1407b2d98` |
+
+With H1 plus a listen config, the engine does what it is told:
+
+```
+Browse: /Game/Maps/GameCon/GameCon_PersistentLevel?Name=Player?game=Tag?listen
+GameNetDriver IpNetDriver_0 IpNetDriver listening on port 7777
+```
+
+`switchServerMap` (`FUN_1407aec30`) is **not** dedicated-only — both its branches invoke the same
+travel closure (`FUN_1408c9890` → `UWorld::ServerTravel`); earlier reports claiming otherwise are
+wrong. That matters because it is the host's only map-travel path, and it strips
+`IsHost`/`PlayerSessionID` from the destination URL (see H11).
+
+## Host bootstrap: why it fails before it spawns
+
+`UGameEngine::LoadMap` (`FUN_141a05360`) calls the local player's `SpawnPlayActor` slot at
+`0x141a06aa8` (`CALL [RDI+0x200]`). A false return selects the Fatal at `0x141a06b1b`
+(`"Couldn't spawn player: %s"`, line 9830); the message body is the static empty `FString` at
+`0x142cea8b0`, which is why the log shows an empty error.
+
+`ULocalPlayer::SpawnPlayActor` (`FUN_1419bff10`) assigns `FUN_1419c0270`'s return to
+`ULocalPlayer+0x30` (the `PlayerController`) and returns `param_1[6] != 0`. `FUN_1419c0270` gets the
+controller from the GameMode `Login` slot `+0x6e8`. Two independent things null it:
+
+1. **`AGameMode::Login` discards it.** The HNS path spawns the controller, then a stage-3 hook error
+   takes `JG 0x1417007b9` (`xor eax,eax; jmp epilogue`), so `Login` returns null. The controller is
+   spawned and thrown away (R983, `runtime/HOST_CONTROLLER_TRACE.md`).
+2. **`onPlayerLogin` kicks the player.** `DedicatedServerManager.onPlayerLogin` (`FUN_140b83030`)
+   checks `record+0x30` (`isHost`); when it is 0 and `loggedInPlayers` has no entry, it takes
+   `"The host has left"` (`0x142f2d4c8`, loaded at `0x140b83459`). The observed
+   `onPlayerLogout unregistered player: Player` is cleanup after that failed login, not an earlier
+   event.
+
+`isHost` has one real writer: `FUN_140d43140` reads the `IsHost` login option (`0x142eaa2f0`, read
+at `0x140d43178`) and stores it at `+0x30` (`0x140d431a5`, `88 43 30`). The other writer,
+`0x140b83429`–`0x140b8342f`, is gated on `UWorld::IsPlayInEditor` and is **dead** in a non-PIE build.
+`GetGameLoginOptions: {}` is `SLLocalPlayer.extraLoginOptions` (`+0xa0`), a different map: the boot
+URL is the only channel that reaches the login options on a direct listen boot.
+
+## The working host patch set
+
+All rows re-read from the PE; `.text` file = VA − `0xC00`. Recompute the PE checksum after any edit
+([Login](Login#the-pe-checksum)).
+
+| id | purpose | VA | file | original | patch |
+|---|---|---|---|---|---|
+| **H1** | `StartPlay` accepts `Hosted` off-dedicated | `0x1407b2a2e` | `0x7b1e2e` | `84 c0` | `31 c0` |
+| **H2** | `Login` retention — return the controller it spawned | `0x141700822` | `0x16ffc22` | `7f 95` | `90 90` |
+| **H3** | skip `LoggedInPlayer.startLogin` (no appserver load) | `0x140d48650` | `0xd47a50` | `40` | `c3` |
+| **H4** | (only if H3 is reverted) NOP the inner `loadPlayerFromAppServer` call | `0x140d487a4` | `0xd47ba4` | `e8 c7 e8 ff ff` | `90`×5 |
+| **H5** | skip the empty-IID kick branch in `SetPlayerDefaults` | `0x1407b0ee3` | `0x7b02e3` | `84 c0` | `31 c0` |
+| **H6** | ret `activateServer` — cut the registration completion | `0x140b7e4f0` | `0xb7d8f0` | `48 89 5c 24 10` | `c3` |
+| **H7** | `PreLogin` skips "No game session ID was provided" | `0x1407bb52d` | `0x7ba92d` | `84 c0 0f 84 28 03 00 00` | `31 c0` |
+| **H8** | `PreLogin` skips `NoHost` "No host is currently on the server." | `0x1407bbdc9` | `0x7bb1c9` | `84 c0 0f 84 28 03 00 00` | `31 c0` |
+| **H9** | force `m_registered` (the "Server is initializing" gate) | `0x140ba713` → see note | `0x7b9b13` | `0f 94 c3` | `30 db 90` |
+| **H10** | (alternative to H6) skip `registerServer` entirely | `0x1407b2daf` | `0x7b21af` | `84 c0` | `0c 01` |
+| **H11** | never travel from the host login (`Level` present) | `0x140b834fa` | `0xb828fa` | `e8 31 b7 c2 ff` | `90`×5 |
+| **H12** | semantic `isHost` for every login (host-only, broad) | `0x140d431a0` | `0xd425a0` | `e8 cb 8e b5 ff` | `b0 01 90 90 90` |
+| **H13** | disable the 900 s inactivity kick | `0x140cc61c0` | `0xcc55c0` | `40 55 41 56` | `c3` |
+| **H14** | extend the phase timer instead (900 → 86400) | `0x140739aa6` | `0x738ea7` | `84 03 00 00` | `80 51 01 00` |
+
+Note on H9: the VA in the round text is `0x140ba713`, which is not a valid instruction address; the
+byte-verified site is `0x1407ba713` (`cmp byte [manager+8],0` / `sete bl`, then `bl==1` means *not
+registered*). File `0x7b9b13`. The site is quoted as `0x1407ba713` in [PatchIndex](PatchIndex).
+
+Interactions that decide which rows to keep:
+
+- **H10 vs H6.** H10 leaves `m_registered = 0`, so a joiner gets `PreLogin:Initializing` / "Server
+  is initializing". H6 keeps registration state and still cuts the `getOurURL`/`checkVersion` chain
+  that produced the R982 fatal. **Use H6, not H10, for a two-client test.**
+- **H12 is host-only.** It sets `isHost=1` for every login, so the joiner also becomes a host and
+  `onPreLogin` rejects with `"There is already a host on the server"`. Use the `?IsHost=true` URL
+  option instead.
+- **H11 only matters if `Level` is present.** `onPlayerLogin` schedules `switchServerMap` when
+  `record+0x38` (Level) is non-empty (`0x140b834fa`), and the travel URL carries no
+  `IsHost`/`PlayerSessionID`, which re-enters the "host has left" path.
+- **H2 is not semantic.** It makes `SpawnPlayActor` return success; later Haxe code may still
+  self-kick or fail its first data read.
+- **H3 is global.** Both host and joiner skip `startLogin`, so neither sets `LoggedInPlayer+8` and
+  both take the `"finishLogin for player "` continuation. That is what makes a null-identity join
+  possible at all.
+
+Configuration (not code):
+
+```
+[/Script/EngineSettings.GameMapsSettings]
+GameDefaultMap=/Game/Maps/GameCon/GameCon_PersistentLevel
+LocalMapOptions=?game=Tag?listen?IsHost=true?PlayerSessionID=host-1
+
+[/Script/OnlineSubsystemUtils.IpNetDriver]
+ConnectionTimeout=600
+InitialConnectTimeout=600
+
+[/Script/Engine.NetDriver]
+ConnectionTimeout=600
+InitialConnectTimeout=600
+```
+
+The `?IsHost=true` option must survive into the login options object. The captured
+`listen_full.log` browse line had only `?game=Tag?listen`, so one run did not carry it; whether the
+ini or the parser dropped it is unresolved. The observed host request later shows
+`Login request: /Game/Maps/Entry?Version=HNS-release.2.7.31?Name=DevUser`, i.e. the engine built its
+own URL and the option list came from somewhere other than the browse line.
+
+## PreLogin gates (joiner side)
+
+`SLGameMode.onPreLogin` (`FUN_1407ba520`) returns `""` to accept or a tag string. Ordered:
+
+| # | condition | tag / message |
+|---:|---|---|
+| 1 | `!IsPlayInEditor() && gameMode+8 == 0` | `PreLogin:Initializing` |
+| 2 | `dsm.isRestarting()` | `PreLogin:Restarting` |
+| 3 | `options.Version != buildVersion` | `Result:Version` + build mismatch |
+| 4 | empty `PlayerSessionID` **and** `serverEnvironment != "local"` **and** not PIE | `Result:AuthError` + "No game session ID was provided" |
+| 5a | `Hosted`, not host, no host player | `PreLogin:NoHost` + "No host is currently on the server." |
+| 5b | `Hosted`, party id mismatch | `PreLogin:NotInParty` |
+| 5c | `Hosted`, `IsHost=true` and a host exists | `PreLogin:ExistingHost` + host name |
+| 5d | `Hosted`, players ≥ max (default 16) | `PreLogin:GameFull` |
+| 6a | `NoHost`, `IsHost=true` | `PreLogin:HostInNoHostGame` |
+| 6b | `NoHost`, no host player | `PreLogin:Initializing` + "Server is initializing" |
+| 6c | `NoHost`, started and no late join | `PreLogin:GameInProgress` |
+
+Returning `""` does not admit the client. `FUN_1407b9c00` then reads `?PlayerSessionID=`, calls the
+GameLift `playerConnected` log, and calls `DedicatedServerManager.onPlayerLogin`. Its gate 5 is the
+hard one: `initializePlayerState` (`FUN_140d46e30`) copies `record+0xb8/+0xc0` into
+`SLPlayerState+0x50/+0x58`, and `FUN_140b7f0a0` returns
+`Result:UnknownError: No token specified for controller` (`0x142f2d880`) when that is empty. The
+token also becomes the `loggedInPlayers` map key (`FUN_140b837ca`). **Supply `?PlayerSessionID=`;
+do not patch the token gate** — an empty token makes both players register under the empty key and
+the second login overwrites the first.
+
+`serverEnvironment == "local"` is the mock default and is what makes gate 4 pass on the host.
+
+## Phase lifecycle
+
+`SeekGameMode`'s advance path is `0x1407192b0` (`SeekGameMode.hx:170`), reached from the phase
+manager tick. It has five gates:
+
+| gate | test | state on a listen host |
+|---:|---|---|
+| 1 | `0x1407b3060` (phase clock tick); **result never tested** (`0x1407192c7`) | cannot block; returns immediately on Hosted |
+| 2 | `(*(native+0x3f0))+0x330 == "WaitingForPlayers"` | passes; the host wrote that name through `gotoPhase` |
+| 3 | `call 0x1407b7320` at `0x140719323` (`checkAllPlayersLoaded`) | vacuous on an empty player array (returns true) but forced anyway |
+| 4 | — | not a gate |
+| 5a | `*(native+0x3e0) == 2` (Solo) | false (Hosted) |
+| 5b | slot `+0x230` = `0x14071fa90` → `world.IsPlayInEditor` → `*(byte*)(world+0x880) == 3` | **false on a standalone host**, and it returns with **no log line** |
+
+Gate 5b is the silent killer. Two length-neutral patches open the path:
+
+| id | VA | file | original | patch | effect |
+|---|---|---|---|---|---|
+| **P3** | `0x1407b7320` | `0x7b6720` | `40 53 55 56` | `b0 01 c3 90` | `checkAllPlayersLoaded` ≡ true |
+| **P5** | `0x140719440` | `0x718840` | `74 1b` | `90 90` | gate 5b can never reject; falls through to `gotoPhase("StartingRound")` at `0x140719458` |
+| P5b | `0x14071fa90` | `0x71ee90` | `48 83 ec 38` | `b0 01 c3 90` | slot `+0x230` ≡ true (semantic, but appears in four vtables) |
+
+Prefer P5 over P5b: P5 is scoped to the one call site; P5b changes every dispatch of that slot
+(`0x142e40128`, `0x142e86450`, `0x142e8a798`, `0x142e987c8`).
+
+Why the earlier "gate 3 never passed" inference was wrong: the log line
+`Calling players loaded callback` sits inside `if (*(this+0x28) != 0)` (`cmpq $0x0,0x28(%rdi)` at
+`0x140719330`, `je 0x14071940a`). With no callback registered the line is skipped even when every
+gate passes, so its absence proves nothing. Gate 1 cannot block either — `0x1407192c7` calls the
+clock but discards the result.
+
+Observed with P3+P5 (host, no client):
+
+```
+21:17:57 gotoPhase(WaitingForPlayers) / Starting match BBA4…
+21:17:58 gotoPhase(StartingRound)     / Starting round 0 for match BBA4…
+21:18:04 gotoPhase(InRound)
+21:18:04 gotoPhase(RoundEnding)
+21:18:09 gotoPhase(MatchOver)
+21:18:09 AppServerManager.hx:49 Initializing … -> unnamed Fatal
+```
+
+The round lasts ~11 s. Because P3 is unconditional, the host does not wait for a joiner; by the time
+a freshly launched client reaches HOME and travels, the round is over.
+
+## The MatchOver fatal
+
+Chain, all bytes from the shipped image:
+
+```
+gotoPhase(MatchOver) → phase event on 0x143bc53d0 (vtable +0xe8)
+  MatchOverPhase.onStartPhase 0x140cbf340        "sending match rewards to clients" (MatchOverPhase.hx:48)
+    sets m_timeLimitReached at 0xcbfda5
+  completion routine 0x140cbfde0 → call *0x280 at 0x140cc0172
+  SeekGameMode table 0x142e8a568 slot +0x280 = 0x14071f010 (giveEndOfMatchRewards)
+    0x14071f5a5  call 0x1407aa180 (getAppServerManager)
+                → FUN_14056e100 initialize (hx:49 log)
+    0x14071f5b9  mov 0x28(%rcx),%rcx   ; XIAppServerPrivate — NULL on a listen host
+    0x14071f5bd  call 0x1408f29e0
+                 mov 0x8(%rcx),%r14    ; read of VA 0x8 → AV → unnamed "Fatal error!"
+```
+
+`FUN_14056e100` stores `manager+0x28` only inside `if (param_3)`, and `param_3` is
+`netmode == dedicated`, which is false for `NM_ListenServer`. The private proxy never exists on a
+host, so the request is never built and a mock reply cannot help.
+
+| id | VA | file | original | patch | effect |
+|---|---|---|---|---|---|
+| **M1** | `0x14071f5b9` | `0x71e9b9` | `48 8b 49 28` | `48 8b 49 20` (operand byte at `0x71e9bc`) | rewards report uses the public proxy that exists |
+| **M2** | `0x140cc01be` | `0xcbf5be` | `0f 84 d9 05 00 00` | `90`×6 | drop the `rewardsComplete` early-exit in the MatchOver tick |
+| **S1** | `0x14071f5a5` | `0x71e9a5` | `e8 d6 ab 08 00` | `e9 18 00 00 00` | skip `getAppServerManager` + the proxy call |
+| **S2** | `0x140cc0172` | `0xcbf572` | `ff 90 80 02 00 00` | `90`×6 | skip the whole `giveEndOfMatchRewards` call |
+
+Measurements:
+
+- **M1 alone does not work.** The public proxy at `+0x20` is also unusable here (or the receiver null
+  test fails earlier); the same fatal appears.
+- **S1/S2 alone are not enough.** They leave `m_rewardsComplete` (`+0x31`) at 0, and the phase can
+  never leave `MatchOver`. With M2 the phase completes.
+- **S2 + M2 works.** Host log after M2:
+
+```
+MatchOver → Showing Awards UI → AppServerManager Initializing …
+```
+
+and the process stays alive 35 s after MatchOver with no Fatal. It parks at the awards screen; there
+is no return to `WaitingForPlayers`.
+
+A phase-loop patch is a code cave, not a byte edit, and the natural completion is a server shutdown
+(`0x140b96e00` `shutdownServer` `"The host left"`, or `0x1407bd890` `NoHostComplete`).
+
+## Inactivity kick
+
+`WaitingForPlayersPhase` is constructed with a duration from `SLGameMode+0x3A4`; `SLGameMode.__new`
+(`FUN_140739a80`) writes `900` at `0x140739aa6` (`BA 84 03 00 00`). On timeout,
+`onTimeout` `0x140cc61c0` (vtable slot `+0x108`, `.rdata 0x142f67b60`) only does:
+
+```
+if (mgr.getHostPlayer() != null)
+    Warning: WaitingForPlayersPhase.hx:114: Kicking host due to inactivity.
+    AGameSession::KickPlayer(hostPC, "KickReason:Inactivity")
+```
+
+No input, RPC or connection test is involved. A join does not reset the timer: `timeRemaining` has
+one writer (`startPhase`, once per `gotoPhase`). Host logs show the kick at phase start +902 s with
+a join at +96 s, and +900.6 s without one. H13 (`ret`) leaves the phase idling in
+`WaitingForPlayers`; H14 extends it.
+
+## What the host build is
+
+Guest build history, in order of usefulness:
+
+| name | content |
+|---|---|
+| `Streamline.orig.exe` | backup of the shipped image |
+| `ni6` | base host set + 15-minute kick still present |
+| `ni7` | ni6 + `onTimeout` ret |
+| `ni8` | ni7 + P3 (predicate force) |
+| `ni9` | ni8 + P5 → full lifecycle |
+| `ni10` | ni9 + M1 → still fatal |
+| `ni11` | ni9 + S2 + M2 → survives MatchOver |
+
+The installed `Streamline.exe` in the guest was the F3 GC build during the MP runs; the host copies
+are what carry the host patches. `?game=Tag?listen` selects the mode.
+
+## Evidence
+
+`runtime/LISTEN_SERVER_STATIC.md` §0–§7, `runtime/LISTEN_HOST_SPAWN.md` §1–§3,
+`runtime/HOST_CONTROLLER_TRACE.md` §1–§5, `runtime/HNS_LOGIN_DISCARD.md` §1–§6,
+`runtime/LISTEN_JOIN_STATIC.md` §1–§3, `runtime/MATCH_START_GATES.md` §2–§5,
+`runtime/PHASE_ADVANCE_GATES.md` §0–§4, `runtime/MATCHOVER_FATAL.md` §1–§5,
+`runtime/HOST_INACTIVITY.md`, `runtime/NULL_IDENTITY_HOST.md` §3,
+`MODLOG.md` R974–R988, R1019, R1033–R1038.
