@@ -19,7 +19,7 @@ the runtime logs outside the published tree; published artifacts are `mock_appse
 | Appserver handshake + login state machine | **Works** — `Handshaking → CheckingAuth → StartingAppServerSession → … → LoggedIn` | [Login](Login) |
 | Session context + player entity (branch B) | **Works** — `startSession` carries a `ZVER3` type cache and a 7-value `ModelEntity` | [Protocol](Protocol), [Entities](Entities) |
 | HOME menu | **Works** — `DevUser`, PLAY, STREAM SETUP, INVENTORY; tutorial popup suppressed by ini | [Login](Login), [Offline](Offline) |
-| Offline practice / challenge / tutorial | **Works**, one-shot — the WELCOME modal is the only entry and its flag is written by a challenge run | [Offline](Offline) |
+| Offline map entry | **Partial** — the travel path and both maps are traced; the load itself has never been run. `-GameUserSettingsINI` + `PlayedTutorial=True` suppresses the WELCOME panel, `False` restores it | [Offline](Offline) |
 | Matchmaking reply shapes (`getOpenServer`, `processUrl`) | **Partial** — `getOpenServer` returns a typed `OSServer`; `processUrl` returns `UJoinGame` but the client dies after delivering it | [Matchmaking](Matchmaking) |
 | Client-hosted listen server | **Works** — binds UDP 7777 on `GameCon` after one 2-byte `StartPlay` patch | [ListenHost](ListenHost) |
 | Second client joins | **Works** — native `ClientTravel`, `Join succeeded: DevUser`, `Welcomed … BP_TagGameMode_C` | [Joining](Joining) |

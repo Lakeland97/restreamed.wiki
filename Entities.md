@@ -96,7 +96,7 @@ body cannot carry) or a **non-matching** hash so the template builds the five co
 seventh value is the simplest non-match.
 
 `account`'s template declares only `AccountComponent` with empty `templateData`, so an account
-entity is equally a template matter: push `["<iid>", "account", {}, null, null, null, ""]` and the
+entity is equally a template matter — push **[DER]** `["<iid>", "account", {}, null, null, null, ""]` and the
 template constructs the component.
 
 ### Component construction

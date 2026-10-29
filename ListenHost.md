@@ -73,22 +73,22 @@ URL is the only channel that reaches the login options on a direct listen boot.
 All rows re-read from the PE; `.text` file = VA − `0xC00`. Recompute the PE checksum after any edit
 ([Login](Login#the-pe-checksum)).
 
-| id | purpose | VA | file | original | patch |
-|---|---|---|---|---|---|
-| **H1** | `StartPlay` accepts `Hosted` off-dedicated | `0x1407b2a2e` | `0x7b1e2e` | `84 c0` | `31 c0` |
-| **H2** | `Login` retention — return the controller it spawned | `0x141700822` | `0x16ffc22` | `7f 95` | `90 90` |
-| **H3** | skip `LoggedInPlayer.startLogin` (no appserver load) | `0x140d48650` | `0xd47a50` | `40` | `c3` |
-| **H4** | (only if H3 is reverted) NOP the inner `loadPlayerFromAppServer` call | `0x140d487a4` | `0xd47ba4` | `e8 c7 e8 ff ff` | `90`×5 |
-| **H5** | skip the empty-IID kick branch in `SetPlayerDefaults` | `0x1407b0ee3` | `0x7b02e3` | `84 c0` | `31 c0` |
-| **H6** | ret `activateServer` — cut the registration completion | `0x140b7e4f0` | `0xb7d8f0` | `48 89 5c 24 10` | `c3` |
-| **H7** | `PreLogin` skips "No game session ID was provided" | `0x1407bb52d` | `0x7ba92d` | `84 c0 0f 84 28 03 00 00` | `31 c0` |
-| **H8** | `PreLogin` skips `NoHost` "No host is currently on the server." | `0x1407bbdc9` | `0x7bb1c9` | `84 c0 0f 84 28 03 00 00` | `31 c0` |
-| **H9** | force `m_registered` (the "Server is initializing" gate) | `0x1407ba713` | `0x7b9b13` | `0f 94 c3` | `30 db 90` |
-| **H10** | (alternative to H6) skip `registerServer` entirely | `0x1407b2daf` | `0x7b21af` | `84 c0` | `0c 01` |
-| **H11** | never travel from the host login (`Level` present) | `0x140b834fa` | `0xb828fa` | `e8 31 b7 c2 ff` | `90`×5 |
-| **H12** | semantic `isHost` for every login (host-only, broad) | `0x140d431a0` | `0xd425a0` | `e8 cb 8e b5 ff` | `b0 01 90 90 90` |
-| **H13** | disable the 900 s inactivity kick | `0x140cc61c0` | `0xcc55c0` | `40 55 41 56` | `c3` |
-| **H14** | extend the phase timer instead (900 → 86400) | `0x140739aa6` | `0x738ea7` | `84 03 00 00` | `80 51 01 00` |
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| **H1** | `StartPlay` accepts `Hosted` off-dedicated | `0x1407b2a2e` | `0x7b1e2e` | `84 c0` | `31 c0` | **applied** |
+| **H2** | `Login` retention — return the controller it spawned | `0x141700822` | `0x16ffc22` | `7f 95` | `90 90` | **applied** |
+| **H3** | skip `LoggedInPlayer.startLogin` (no appserver load) | `0x140d48650` | `0xd47a50` | `40` | `c3` | **applied** |
+| **H4** | NOP the inner `loadPlayerFromAppServer` call (only if H3 is reverted) | `0x140d487a4` | `0xd47ba4` | `e8 c7 e8 ff ff` | `90`×5 | **applied** (earlier builds) |
+| **H5** | skip the empty-IID kick branch in `SetPlayerDefaults` | `0x1407b0ee3` | `0x7b02e3` | `84 c0` | `31 c0` | **applied** |
+| **H6** | ret `activateServer` — cut the registration completion | `0x140b7e4f0` | `0xb7d8f0` | `48 89 5c 24 10` | `c3` | **applied** |
+| **H7** | `PreLogin` skips "No game session ID was provided" | `0x1407bb52d` | `0x7ba92d` | `84 c0 0f 84 28 03 00 00` | `31 c0` | **applied** |
+| **H8** | `PreLogin` skips `NoHost` "No host is currently on the server." | `0x1407bbdc9` | `0x7bb1c9` | `84 c0 0f 84 28 03 00 00` | `31 c0` | **applied** |
+| **H9** | force `m_registered` (the "Server is initializing" gate) | `0x1407ba713` | `0x7b9b13` | `0f 94 c3` | `30 db 90` | **applied** |
+| **H10** | (alternative to H6) skip `registerServer` entirely | `0x1407b2daf` | `0x7b21af` | `84 c0` | `0c 01` | refuted for two clients |
+| **H11** | never travel from the host login (`Level` present) | `0x140b834fa` | `0xb828fa` | `e8 31 b7 c2 ff` | `90`×5 | proposed |
+| **H12** | semantic `isHost` for every login (host-only, broad) | `0x140d431a0` | `0xd425a0` | `e8 cb 8e b5 ff` | `b0 01 90 90 90` | host-only; not with a joiner |
+| **H13** | disable the 900 s inactivity kick | `0x140cc61c0` | `0xcc55c0` | `40 55 41 56` | `c3` | **applied** (`ni7`) |
+| **H14** | extend the phase timer instead (900 → 86400) | `0x140739aa6` | `0x738ea7` | `84 03 00 00` | `80 51 01 00` | proposed |
 
 Note on H9: one round prints the VA as `0x140ba713`; that is a typo. The byte-verified site is
 `0x1407ba713` (`cmp byte [manager+8],0` / `sete bl`, then `bl==1` means *not registered*), file
@@ -247,8 +247,9 @@ Measurements:
 MatchOver → Showing Awards UI → AppServerManager Initializing …
 ```
 
-and the process stays alive 35 s after MatchOver with no Fatal. It parks at the awards screen; there
-is no return to `WaitingForPlayers`.
+and the process stays alive 35 s after MatchOver with no Fatal (the `AppServerManager Initializing`
+line still appears — only the crash is gone). It parks at the awards screen; there is no return to
+`WaitingForPlayers`.
 
 A phase-loop patch is a code cave, not a byte edit, and the natural completion is a server shutdown
 (`0x140b96e00` `shutdownServer` `"The host left"`, or `0x1407bd890` `NoHostComplete`).

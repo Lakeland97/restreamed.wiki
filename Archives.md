@@ -26,8 +26,8 @@ in-game preview strip, bet points on rounds, voted on rules, and earned packs.
 | S13 | prnewswire, 2019-11-19 | Streamote described as a backend + website by the studio | W |
 | S14 | delistedgames, 2021-03-25 | shutdown dates | W |
 | S15 | CDX query for `api.streamote.tv*` | **no captures** — no sample JSON responses exist publicly | W |
-| S16 | exe strings | endpoint literals: `parties/create`, `wagers/create`, `wagers/betting/close`, `wagers/close`, `wagers/bets`, `polls/create|close|updates`, `bingos/create`, `flash_sales/create`, `/active_party/`, `users/`, `channels/`, `games/` | B |
-| S17 | exe strings | `CosmeticSlot` constructors: AnimatedHat, Beard, Eyewear, Face, Feet, Hair, Hands, Hat, HatHair, Legs, None, Torso; `rarity_common|uncommon|rare`; `pack_list`, `getAllCosmeticsInPack`, `item_cos_*` ids | B |
+| S16 | exe strings | endpoint literals: `parties/create`, `wagers/create`, `wagers/betting/close`, `wagers/close`, `wagers/bets`, `polls/create`, `polls/close`, `polls/updates`, `bingos/create`, `flash_sales/create`, `/active_party/`, `users/`, `channels/`, `games/` | B |
+| S17 | exe strings | `CosmeticSlot` constructors: AnimatedHat, Beard, Eyewear, Face, Feet, Hair, Hands, Hat, HatHair, Legs, None, Torso; `rarity_common`, `rarity_uncommon`, `rarity_rare`; `pack_list`, `getAllCosmeticsInPack`, `item_cos_*` ids | B |
 | S18 | `templates.tplc` decode | `player` template's `defaultCosmetics` (9 ids) and `requiredSlots` (9 values) | B |
 | S19 | `FUN_140632090` | HOME widget takes the **local pawn**; on null logs `No player pawn!` and skips; else binds `ActorRotator+0x18 = pawn` | B |
 | S20 | `runtime/POST_LOGIN_MENU.md` | `showHomeUI` reads the session entity for `AdvancementComponent` only; errors discarded | B |

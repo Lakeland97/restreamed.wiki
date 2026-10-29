@@ -38,12 +38,13 @@ closing it ([Offline](Offline#the-welcome-modal)).
 UI automation was tried and is unreliable: synthetic mouse events do not reach Slate (R1001), and
 scheduled-task coordinates are not client-relative, so clicks land on the wrong widget (one attempt
 opened the Quit Game confirmation). In-process native calls replaced UI automation
-([Joining](Joining#native-travel)).
+([Joining](Joining#native-travel-abi)).
 
 ## processUrl
 
-`processUrl` is the join-link op. Request: one argument, the client version string (observed
-`"2.7.31"`), on `/remoting/appserver/processUrl`. The reply must be
+`processUrl` is the join-link op. Request: **two** arguments — the client `hns-ver` string (from the
+`hns-ver` command-line token, the same value `buildConnectionURL` emits as `?Version=`) and the text
+after `-RunURL=`. Neither is read back, so the mock does not have to validate them. The reply must be
 
 ```
 Result.Success(UrlAction.UJoinGame({host, port, party, playerSession, gameSession}))
@@ -64,6 +65,10 @@ Requirements that are easy to get wrong:
   to `null:0`.
 - All five fields must be present even if unused; extra fields are ignored.
 - `Result.Success` must wrap the enum. A bare `UrlAction` fails the `model.Result` cast.
+- The wrapped value must be an `hx::EnumBase`. Passing a `DataStoreUpdateResponse` — what the mock's
+  generic fallback returns for an unknown op — makes the dynamic cast return null and the next
+  instruction (`MOVSXD RCX,[RAX+0x1c]` at `0x1406724c4`) dereferences `0x1c` → access violation. An
+  unimplemented `processUrl` crashes the client rather than being ignored.
 - Both `w` and `j` enum forms work; `j` additionally enforces arity, so it must declare `:1`.
 - The repo's `haxe_ser.Unserializer` does not implement `w` (it reads captured requests), so
   round-tripping this reply through it raises `unknown token 'w'`. That is a tool gap, not a wire
@@ -134,7 +139,7 @@ byte-valid; the more conservative equivalent target is `0x671e36`. Remaining can
 
 The variant is `gameMode+0x1c`: `0=Hosted`, `1=NoHost`, `2=Solo`. It decides both the boot gate
 ([ListenHost](ListenHost#the-startplay-gate)) and the pre-login rules
-([Joining](Joining#prelogin-gates)).
+([Joining](Joining#pre-login-checks-the-joiner-must-pass)).
 
 | variant | host boot | join | notes |
 |---|---|---|---|

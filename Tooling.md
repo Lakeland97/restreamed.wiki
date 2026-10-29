@@ -125,7 +125,7 @@ Attach target `192.168.64.3:27042`.
 | `frida_gc_unwind.py` | read both GC `ThreadInfo` entries with live thread contexts |
 | `frida_findmatch.py` | drive the FIND MATCH path in process |
 | `frida_quickmatch.py` | quickmatch objects from a Frida thread (thread-affine; superseded) |
-| `frida_spawn_travel.py` | native `ClientTravel` call ([Joining](Joining#native-travel-abi)) |
+| `frida_spawn_travel.py` | native `ClientTravel` call ([Joining](Joining#native-travel-abi-abi)) |
 
 The native-call scripts exist because UI automation failed: synthetic mouse events never reach
 Slate, and scheduled-task coordinates are not client-relative.

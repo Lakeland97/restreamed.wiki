@@ -73,10 +73,10 @@ Game logic is Haxe compiled ahead of time to C++ by hxcpp. Consequences that sha
 | `/remoting-config` | `appserver-config` | none | `getConfig` |
 
 The private client exists only when `HNS_SHARED_KEY` is set in the environment — a lone `getenv`
-(R989) — and `initialize` creates `manager+0x28` (private) and `manager+0x30` (public) proxies only
-inside `if (netmode == dedicated)` (`FUN_14056e100`, store at `+0x28` guarded by `param_3`). A
-listen host therefore has **no private proxy**, which is why a private-plane RPC from the host
-dereferences null instead of sending a request ([ListenHost](ListenHost#the-matchover-fatal)).
+(R989) — and `initialize` creates the private proxy `manager+0x28` only inside `if (param_3)`, where
+`param_3` is `netmode == dedicated` (`FUN_14056e100`). A listen host therefore has **no private
+proxy**, which is why a private-plane RPC from the host dereferences null instead of sending a
+request ([ListenHost](ListenHost#the-matchover-fatal)).
 
 Transport details are in [Protocol](Protocol#transport). The mock answers an unimplemented op with a
 generic `Result.Success(empty DataStoreUpdateResponse)` rather than an error, so an unknown op

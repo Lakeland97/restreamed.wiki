@@ -1,7 +1,7 @@
 # Protocol
 
-The appserver speaks **haxe.remoting** over HTTP and serializes with **hxInflate**, a fork of the
-Haxe standard serializer. Everything on this page was either read out of the client's own reader
+The appserver speaks **haxe.remoting** over HTTP. The outer stream is the Haxe standard serializer;
+entity payloads carried inside it use **hxInflate**, a fork of that serializer. Everything on this page was either read out of the client's own reader
 functions or accepted by them at least once; the acceptance signal is the client's next error line.
 
 Tags: **[OBS]**, **[DER]**, **[VER]**, **[INF]**, **[UNK]**.
@@ -43,7 +43,8 @@ hxr <slot 1> <slot 2>
 
 - Slot 1 is `n` (null) in every accepted reply. The client reads it and discards it. A `V` type
   declaration is also accepted here on the handshake path (it pre-fills the session type table).
-- Slot 2 is a `model.Result`: `w…model.Result…Success:1<value>` or `…Error:0<value>`.
+- Slot 2 is a `model.Result`: `w…model.Result…Success:1<value>` or `…Error:1<value>` (both
+  constructors take the payload).
 
 Current mock output for a minimal successful op (`handshake_result_dsur`, generated this pass):
 
@@ -78,8 +79,10 @@ whole reply (`startSession`, `checkVersion`, `clientHeartbeat`, `getConfig`, `ge
 | field | offset | meaning |
 |---|---|---|
 | vtable | `+0x00` | `Result_obj` |
-| payload | `+0x08…+0x17` | the wrapped value |
+| name | `+0x08` / `+0x10` | inline String (`Error` / `Success`) |
+| index | `+0x18` | written by `Error` as an 8-byte store, which also clears `+0x1c` |
 | tag | `+0x1c` | `0` = `Error`, `1` = `Success` |
+| payload | `+0x20` | the wrapped value (`r+0x20` is what every consumer reads) |
 
 `FUN_1408ebde0` (`Error`) writes an 8-byte store at `+0x18` that clears `+0x1c`;
 `FUN_1408ebf00` (`Success`) sets `+0x1c = 1`. A consumer reads `[rcx+0x1c]`, `test edx,edx`,
@@ -103,7 +106,7 @@ whole reply (`startSession`, `checkVersion`, `clientHeartbeat`, `getConfig`, `ge
 | branch | condition | behaviour |
 |---|---|---|
 | **A** | `updatedEntities.length < 1` | deliver `Success(returnVal)` unchanged; `entityTypeInfo` is not read |
-| **B** | non-empty | element `[0]` is stringified and inflated; entities are pushed into `SessionDataStore`; `returnVal` is **not** delivered |
+| **B** | non-empty | element `[0]`'s inline String (`+0x10/+0x18`) is inflated; entities are pushed into `SessionDataStore`; `returnVal` is **not** delivered |
 
 Two consequences that cost several rounds:
 
@@ -116,10 +119,11 @@ Two consequences that cost several rounds:
 ### Why the element must be a class
 
 Anonymous objects (`o…g`) are hash-laid-out in hxcpp, so a positional reader at `+0x10` cannot see
-their fields. Early probes that sent `[{}]`, `[1]`, or `["ZVER3qh"]` produced `Invalid char {`,
-`Invalid char 1`, and `version was 0` respectively — the client had stringified whatever it found.
-The element must be a declared class instance (`V…` + `T<idx>:…g`) whose first field is an array
-and whose string sits at +0x10/+0x18.
+their fields. Early probes sent elements of the wrong shape: `[{}]` produced `Invalid char {`, `[1]`
+produced `Invalid char 1`, and `["ZVER3qh"]` produced `version was 0` — in each case the branch
+test and the string read landed on something other than an inflated stream. The element must be a
+declared class instance (`V…` + `T<idx>:…g`) whose first field is an array and whose string sits at
++0x10/+0x18.
 
 ## Type declarations
 
@@ -134,7 +138,8 @@ V <name-as-serialized-value> : <base> : <version> : <custom> :
   sentinel.** `base = 0` on the first entry of a fresh table makes the reader walk itself forever —
   the silent CPU-spinning hang every early `V` body produced. `FUN_141036c60` walks
   `typeTable[base]` while `type+0x40 == 0 && type+0x48 == 0` ([Login](Login#handshake-shapes)).
-- `version` is `i0`; `custom` is `i0`/`t`. A class with `hxSerialize`/`hxUnserialize` is
+- `version` is a zero (`i0` or `z`; the accepted DSUR declaration uses `i0`, the ModelEntity cache
+  uses `z`); `custom` is `z`/`i0`/`t`. A class with `hxSerialize`/`hxUnserialize` is
   `custom = true` and carries **no** field list; the instance body is then whatever `hxUnserialize`
   reads, terminated by `g`.
 - `fieldCount` is raw digits, not a serialized int: `3:`, not `i3`. The reader loops digits and then
@@ -169,7 +174,7 @@ if (typeInflater != null && typeInflater.version != version) throw 'Type inflate
 
 | Stream | Role | Header |
 |---|---|---|
-| `entityTypeInfo` | external **type cache** — declarations only | must start `ZVER3` |
+| `entityTypeInfo` | external **type cache** — type-info tokens, in practice the declarations the elements reference | must start `ZVER3` |
 | `updatedEntities[i]` | one independently serialized object | read with `skipHeader = true`, **no** `ZVER` |
 
 Both streams carry a **purpose** value immediately after the header (or at offset 0 when the header
@@ -193,11 +198,12 @@ body       one value per field (or hxUnserialize's own reads), then g
 A type cache therefore looks like:
 
 ```
-ZVER3 g a m e n V y24:model.entity.ModelEntity i-1 z t :
+ZVER3 y4:game V y24:model.entity.ModelEntity i-1 z t :
 ```
 
-— header, purpose `game`, purpose is a value; `n` here is the purpose (null in the mock's default),
-then `V` declares `ModelEntity` as `custom = true` with no field list.
+— header, then the **purpose as a serialized value** (`y4:game`, or `n` for null; the mock's
+default reply is `ZVER3n…`), then `V`, which declares `ModelEntity` as `custom = true` with no field
+list.
 
 Documented reader errors and their causes:
 
@@ -226,9 +232,10 @@ Two accepted forms, both reaching the same constructor-by-name reader (`FUN_140e
 | `w` | `w<class><ctor>:<argc><args…>` | none beyond parse |
 | `j` | `j<class>:<idx>:<argc><args…>` | declares arity; mismatch throws |
 
-The numeric index is **not** validated for `UrlAction` or `model.Result`; constructor resolution is
-by name. That is why `Success:1` and `Error:1` both parse and both mean "Success" — the tag lives at
-`+0x1c` and is written by the factory.
+The numeric index of the `j` form is **not** validated for `UrlAction` or `model.Result`;
+constructor resolution is by **name**. The digits after the constructor name are the argument count
+(`Success:1` = one argument), and the discriminator the client switches on lives in the instance at
+`+0x1c`, written by that constructor's factory.
 
 `UrlAction` tags (written by each factory, not by declaration order):
 
@@ -273,7 +280,7 @@ character was the element's own content. The corrected model (R802) is the one i
 | op | value 2 |
 |---|---|
 | `doHandshake` | `Result.Success(HandshakeResponse)` — 25 named fields; `m_drm` must be a `DRMType` instance, `pgsServer`/`pgsFrontend` must be URL prefixes ending in `/` |
-| `startSession` | branch B: non-empty `updatedEntities` + `ZVER3` cache; or branch A with `returnVal` = the nine-field context |
+| `startSession` | branch B: non-empty `updatedEntities` + `ZVER3` cache; or branch A with `returnVal` = the eight-field context ([Login](Login#session-context)) |
 | `postTrackingInfo` | `Result.Success({})`; body is fire-and-forget |
 | `getOpenServer` | `Result.Success(OpenServerResponse.OSServer({host,port,party,playerSession,gameSession}))` |
 | `processUrl` | `Result.Success(UrlAction.UJoinGame({host,port,party,playerSession,gameSession}))` — all five fields present |

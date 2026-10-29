@@ -89,7 +89,7 @@ dispatch slot `+0x280`.
 | G1 | F3 hook: bounded collector wait + abort before the mark | `0x140534110` | `0x533510` | `83 CA FF FF 15 6F F5 78 02` | `E9 D2 4A 58 03 90 90 90 90` | **applied** (installed client) |
 | G2 | F3 stub, 25 bytes, with 3000 ms | `0x143AB8BE7` | `0x3AB7DE7` | `00`×25 | `BAB80B0000FF1596AA20FF85C07505E91EB5A7FCE9F0B6A7FC` | **applied** |
 | G3 | `.rdata` `VirtualSize` → `0xDF5C00` | header | `0x2C8` | `FC 5A DF 00` | `00 5C DF 00` | **applied** |
-| G4 | `.rdata` `Characteristics` \|= `IMAGE_SCN_MEM_EXECUTE` | header | `0x2E4` | `40 00 00 40` | `40 00 00 60` | **applied** |
+| G4 | `.rdata` `Characteristics` OR `IMAGE_SCN_MEM_EXECUTE` | header | `0x2E4` | `40 00 00 40` | `40 00 00 60` | **applied** |
 | G5 | P1: skip entries with `tid == 0` | `0x140534100` | `0x533500` | `40 38 B9 84 01 00 00` | `83 B9 8C 01 00 00 00` | verified; **safe, insufficient** |
 | G5b | P1 flag edit (same row) | `0x140534107` | `0x533507` | `75` | `74` | verified |
 | G6 | liveness gate (`OpenThread`/`GetExitCodeThread`), 215-byte stub | `0x1405340FB` | `0x5334FB` | — | hook + stub at `0x143AB8AFC` (file `0x3AB7CFC`) | **applied** — does **not** fix the freeze |
