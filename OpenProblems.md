@@ -36,6 +36,26 @@ Design in `runtime/CONTESTANTS_FIX.md`.
 **Note.** The earlier blocker in this slot — the round not waiting for a second player — is fixed
 by the variant-B predicate (R1040, [ListenHost](ListenHost#waiting-for-a-second-player)).
 
+## 2. No pawn: the player entity is missing from the datastore
+
+**State.** With the restart gate opened (R1, `0x7d4c33`), `SLPlayerController.hx:115` disappears
+entirely, and the host instead logs, once per player at the join:
+
+```
+SLGameMode.hx:558: Failed to get entity for player Player: Result:UnknownError:  not in the datastore
+SLGameMode.hx:558: Failed to get entity for player DevUser: Result:UnknownError:  not in the datastore
+```
+
+No pawn spawns, so no `Possess` and no `ClientRestart` follow on either side. `not in the datastore`
+is the `getBlob` key-miss signature, and the key is the player identity — which is empty on a listen
+host (OpenProblems §1). The two blockers are probably one.
+
+**Evidence.** `runtime/MATCH_PAWN.md` §1–§4, `runtime/live/ni14_host2.log`, `ACCOUNT_PLAYER_FIELDS.md`
+§1, [PatchIndex](PatchIndex#pawn--restart).
+
+**Next step.** Populate `playerIID` (OpenProblems §1, `runtime/CONTESTANTS_FIX.md`), then re-run the
+same cycle and check for `Possess` / `ClientRestart` on the client and a spawn line on the host.
+
 ## 2. The joined client runs at ~0.16 fps
 
 **State.** F3 (3000 ms bounded wait, abort before the mark) keeps a joined client alive; each frame

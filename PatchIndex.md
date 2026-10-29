@@ -100,6 +100,18 @@ C3/C3′ change only the message (`Player DevUser (DevUser)`); the record builde
 `FUN_140B7F560` still receives the null `playerIID` and registers nothing. C1 is therefore a
 prerequisite for any *timing* reason only; the real fix is C4.
 
+## Pawn / restart
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| R1 | `canRestartPlayer` ignores the empty appserver container | `0x1407D5833` | `0x7D4C33` | `75 14` | `90 90` | **applied** (`ni14`, R1045) — removes all `:115` warnings, exposes the entity fetch |
+| R2 | blunt: `canRestartPlayer` always true | `0x1407D5770` | `0x7D4B70` | `40 55 53` | `B0 01 C3` | verified; bypasses the native pre-guard, diagnostic only |
+
+`R1` keeps the player-state existence and pre-guard checks (`[PS+0x31c]&2`, `[ctrl+0x4c8]`, existing
+pawn) and only removes the `*(int32*)(PS+0x468) > 1` appserver-data requirement. After `R1` the host
+reaches `SLGameMode.hx:558: Failed to get entity for player …: not in the datastore` for both
+players, before any pawn spawn.
+
 ## GC
 
 | id | purpose | VA | file | original | patch | status |
@@ -143,9 +155,9 @@ a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-j
 
 | class | count |
 |---|---|
-| applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, L1 |
+| applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, L1, R1 |
 | applied, no effect on the target problem | M1, G6, H10, C1 |
-| verified on a copy, never run | G8, G9, G10, H14, P5b, S1, J1 |
+| verified on a copy, never run | G8, G9, G10, H14, P5b, S1, J1, R2 |
 | refuted | G7, J2, J3, H12-with-joiner, H10-with-joiner, L3, C2, C3, C3' |
 | proposed only | L2, H11 |
 
@@ -156,5 +168,5 @@ a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-j
 `runtime/NULL_IDENTITY_HOST.md` §3, `runtime/PHASE_ADVANCE_GATES.md` §4.1,
 `runtime/MATCHOVER_FATAL.md` §3, `runtime/GC_ABORT_ON_TIMEOUT.md` §2–§8,
 `runtime/GC_LIVENESS_PATCH.md` §2–§5, `runtime/GC_HEAP_TARGET.md` §3,
-`runtime/WAITURL_CRASH.md`, `runtime/CONTESTANTS_LIST.md`, `runtime/POST_MATCH_LOOP.md`,
+`runtime/WAITURL_CRASH.md`, `runtime/CONTESTANTS_LIST.md`, `runtime/MATCH_PAWN.md`, `runtime/POST_MATCH_LOOP.md`,
 `MODLOG.md` R974–R1044.
