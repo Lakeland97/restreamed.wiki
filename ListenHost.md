@@ -90,6 +90,16 @@ All rows re-read from the PE; `.text` file = VA − `0xC00`. Recompute the PE ch
 | **H13** | disable the 900 s inactivity kick | `0x140cc61c0` | `0xcc55c0` | `40 55 41 56` | `c3` | **applied** (`ni7`) |
 | **H14** | extend the phase timer instead (900 → 86400) | `0x140739aa6` | `0x738ea7` | `84 03 00 00` | `80 51 01 00` | proposed |
 
+| **W1** | `checkAllPlayersLoaded` ≡ `playerArray.length >= 2` (waits for a joiner) | `0x1407b73c8` | `0x7b67c8` | 24 bytes, see [below](#waiting-for-a-second-player) | in-place rewrite | **applied** (`ni12`+) |
+| **R1** | `canRestartPlayer` drops only the appserver-data branch | `0x1407d5833` | `0x7d4c33` | `75 14` | `90 90` | **applied** (`ni14`+) |
+| **C1** | rebuild the contestants map at `StartingRound` | `0x140b80e9b` (disp `0x140b80e9e`) | `0xb8029e` | `26 51 04 03` | `56 51 04 03` | **applied** (`ni16`) |
+| **C4** | identity cave: `playerIID` from `playerSessionID`, name fallback | `0x140d46e30` | `0xd46a35` | `48 89 5c 24 10` | `E9 2B 1D D7 02` + 125-byte stub at `0x143ab8b60` | **applied** (`ni15`+) |
+| **C5** | joiner: length test instead of pointer test in that stub | `0x143ab8d79`, `0x143ab8d85` | `0x3ab7d79`, `0x3ab7d85` | `4D 85 C9` | `85 C0 90` | **applied** (`ni16`) |
+
+Current build (`ni16`) = H1, H2, H3, H5, H6, H7, H8, H9, H13, S2, M2, W1, R1, C1, C4, C5. The builder
+is `tools/build_host.py` in the lab; the C-row base comes from
+`runtime/contestants/apply_contestants_fix.py --mode cave2 --with-phase`.
+
 Note on H9: one round prints the VA as `0x140ba713`; that is a typo. The byte-verified site is
 `0x1407ba713` (`cmp byte [manager+8],0` / `sete bl`, then `bl==1` means *not registered*), file
 `0x7b9b13`.
@@ -239,8 +249,12 @@ Measurements:
 
 - **M1 alone does not work.** The public proxy at `+0x20` is also unusable here (or the receiver null
   test fails earlier); the same fatal appears.
-- **S1/S2 alone are not enough.** They leave `m_rewardsComplete` (`+0x31`) at 0, and the phase can
-  never leave `MatchOver`. With M2 the phase completes.
+- **S1/S2 alone are not enough.** They leave the flag M2 tests at 0, and the phase can never leave
+  `MatchOver`. With M2 the phase completes.
+- **Flag labels corrected (R1043).** `MatchOverPhase`'s own `__GetField`/`__SetField` tables show
+  `+0x30` = `rewardsComplete` and `+0x31` = `m_timeLimitReached`, the reverse of the original
+  `MATCHOVER_FATAL.md` naming. S2 kills the `m_timeLimitReached` writer and M2 hides exactly that
+  test, so the remaining gate is `rewardsComplete` at `0x140cc01c8`.
 - **S2 + M2 works.** Host log after M2:
 
 ```
