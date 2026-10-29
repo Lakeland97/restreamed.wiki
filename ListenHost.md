@@ -296,3 +296,19 @@ are what carry the host patches. `?game=Tag?listen` selects the mode.
 `runtime/PHASE_ADVANCE_GATES.md` §0–§4, `runtime/MATCHOVER_FATAL.md` §1–§5,
 `runtime/HOST_INACTIVITY.md`, `runtime/NULL_IDENTITY_HOST.md` §3,
 `MODLOG.md` R974–R988, R1019, R1033–R1038.
+
+## Waiting for a second player
+
+By default the phase predicate starts the match immediately once forced. To make the host wait for
+a joiner, the predicate (`FUN_1407b7320`) can be rewritten to `return playerArray.length >= 2`
+without the IID loop:
+
+- file `0x7b67c8`, original 24 bytes
+  `85 c0 0f 8e 10 01 00 00 48 8b 5c 24 78 48 8b 7c 24 78 66 0f 1f 44 00 00`
+  -> `83 f8 02 0f 8c 25 01 00 00 e9 0a 01 00 00` + 10 × `90`
+  (`cmp eax,2; jl 0x1407b74f6; jmp 0x1407b74e0`).
+- no cave or section-header edit; do not apply the P3 entry force at the same time.
+
+Observed: a standalone host logs `gotoPhase(WaitingForPlayers)` / `Starting match <guid>` and stays
+there instead of advancing to `StartingRound`. The joined two-player run remains unverified.
+
