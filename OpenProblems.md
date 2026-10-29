@@ -33,6 +33,12 @@ null id and registers nothing.
 `name`/`playerSessionID` and calls `FUN_1407EA900(playerState, iid)` so the UE property matches.
 Design in `runtime/CONTESTANTS_FIX.md`.
 
+**Partial result (R1046).** The cave is built and verified (`runtime/contestants/apply_contestants_fix.py`,
+stub at `0x143AB8B60`). On a joined run the host's own key becomes `host-1` and its `hx:938` line
+disappears; the joining client is still keyed empty and still logs, because its
+`initializePlayerState` runs before the join fills the record. Fixing the timing is
+`runtime/JOINER_IDENTITY.md`.
+
 **Note.** The earlier blocker in this slot — the round not waiting for a second player — is fixed
 by the variant-B predicate (R1040, [ListenHost](ListenHost#waiting-for-a-second-player)).
 
@@ -55,6 +61,11 @@ host (OpenProblems §1). The two blockers are probably one.
 
 **Next step.** Populate `playerIID` (OpenProblems §1, `runtime/CONTESTANTS_FIX.md`), then re-run the
 same cycle and check for `Possess` / `ClientRestart` on the client and a spawn line on the host.
+
+**Partial result (R1046).** With the identity cave, the host's lookup key becomes `host-1` and the
+joining client's is still empty — so one of the two `:558` lines now carries a real key. Both still
+miss the mock datastore; whether that is the session-id keying (`host-1` is a harness value) or the
+empty joiner key is open.
 
 ## 2. The joined client runs at ~0.16 fps
 

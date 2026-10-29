@@ -28,7 +28,8 @@ the runtime logs outside the published tree; published artifacts are `mock_appse
 | MatchOver → awards | **Works** with S2+M2; the host parks at the awards screen, no fatal | [ListenHost](ListenHost) |
 | Match that waits for a second player | **Works** — variant-B predicate (`0x7b67c8`) holds `WaitingForPlayers` until a second `SeekPlayerState` exists | [ListenHost](ListenHost) |
 | Joined two-client match | **Works** — host + F3 client run multiple rounds with phase replication; no fatal on either side | [Joining](Joining) |
-| Score / round win attribution | **Blocked** — host logs `DedicatedServerManager.hx:938: Player … was not on the contestants list!` every round | [OpenProblems](OpenProblems) |
+| Score / round win attribution | **Partial** — the identity cave registers the host's contestant; a joining client is still keyed empty and logs `hx:938` | [OpenProblems](OpenProblems) |
+| Pawn spawn in a match | **Blocked** — the restart gate is open, but `SLGameMode.hx:558 … not in the datastore` stops both players before a spawn | [OpenProblems](OpenProblems) |
 | Playable frame rate | **Blocked** — hxcpp Immix stop-the-world handshake costs 3 s per collection under x86 translation | [GC](GC) |
 | Dedicated server | **Blocked/closed** — this build ships no server mode | [RuledOut](RuledOut) |
 | Console / non-UI entry to a map | **Blocked** — no `-ExecCmds`, no registered command, cheats are a Haxe table keyed by strings with spaces | [RuledOut](RuledOut) |
