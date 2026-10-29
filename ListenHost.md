@@ -83,16 +83,16 @@ All rows re-read from the PE; `.text` file = VA − `0xC00`. Recompute the PE ch
 | **H6** | ret `activateServer` — cut the registration completion | `0x140b7e4f0` | `0xb7d8f0` | `48 89 5c 24 10` | `c3` |
 | **H7** | `PreLogin` skips "No game session ID was provided" | `0x1407bb52d` | `0x7ba92d` | `84 c0 0f 84 28 03 00 00` | `31 c0` |
 | **H8** | `PreLogin` skips `NoHost` "No host is currently on the server." | `0x1407bbdc9` | `0x7bb1c9` | `84 c0 0f 84 28 03 00 00` | `31 c0` |
-| **H9** | force `m_registered` (the "Server is initializing" gate) | `0x140ba713` → see note | `0x7b9b13` | `0f 94 c3` | `30 db 90` |
+| **H9** | force `m_registered` (the "Server is initializing" gate) | `0x1407ba713` | `0x7b9b13` | `0f 94 c3` | `30 db 90` |
 | **H10** | (alternative to H6) skip `registerServer` entirely | `0x1407b2daf` | `0x7b21af` | `84 c0` | `0c 01` |
 | **H11** | never travel from the host login (`Level` present) | `0x140b834fa` | `0xb828fa` | `e8 31 b7 c2 ff` | `90`×5 |
 | **H12** | semantic `isHost` for every login (host-only, broad) | `0x140d431a0` | `0xd425a0` | `e8 cb 8e b5 ff` | `b0 01 90 90 90` |
 | **H13** | disable the 900 s inactivity kick | `0x140cc61c0` | `0xcc55c0` | `40 55 41 56` | `c3` |
 | **H14** | extend the phase timer instead (900 → 86400) | `0x140739aa6` | `0x738ea7` | `84 03 00 00` | `80 51 01 00` |
 
-Note on H9: the VA in the round text is `0x140ba713`, which is not a valid instruction address; the
-byte-verified site is `0x1407ba713` (`cmp byte [manager+8],0` / `sete bl`, then `bl==1` means *not
-registered*). File `0x7b9b13`. The site is quoted as `0x1407ba713` in [PatchIndex](PatchIndex).
+Note on H9: one round prints the VA as `0x140ba713`; that is a typo. The byte-verified site is
+`0x1407ba713` (`cmp byte [manager+8],0` / `sete bl`, then `bl==1` means *not registered*), file
+`0x7b9b13`.
 
 Interactions that decide which rows to keep:
 

@@ -1,0 +1,141 @@
+# PatchIndex
+
+Every byte edit used or proposed on this project, with the original bytes as read from the shipped
+image. All originals below were re-read from `game/hns/Binaries/Win64/Streamline.exe` while writing
+this page; a row whose original does not match the file is marked as such.
+
+## Offset rules
+
+| section | VMA | raw | delta | rule |
+|---|---|---:|---|---|
+| `.text` | `0x140001000` | `0x400` | `0xC00` | `file = VA − 0xC00` |
+| `.rdata` | `0x142CC3000` | `0x2CC2200` | `0xE00` | `file = VA − 0xE00` |
+
+Section table at file `0x298`; `.rdata` header at `0x2C0`. `.text` virtual size `0x2CC1D95`, so it
+ends at VA `0x142CC2D95`; `.rdata` virtual size `0xDF5AFC`, raw `0xDF5C00`, so it ends at VA
+`0x143AB8AFC` with a `0x104`-byte raw tail that the GC patches map into.
+
+After any edit, recompute the PE optional-header checksum (`tools/fix_pe_checksum.py`). That is
+hygiene, not a DRM gate ([Login](Login#the-pe-checksum)).
+
+Status legend: **applied** = installed and observed in a run; **verified** = byte-verified on a copy
+by a script, not run; **proposed** = designed only; **refuted** = tried and disproved.
+
+## Login / DRM / presentation
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| L1 | FakeID DRM cave: constructs `DRMType.FakeID(restrea1)` | `0x142CC2D95` | `0x2CC2195` | n/a (injected) | cave + token `restrea1`, builder `0x140d170c0` (ctor 3) | **applied** (`apply_r754g.py:70`) |
+| L2 | hide `Game Session ID is null` (diagnostic only) | `0x1407BF4FF` | `0x7BE8FF` | `0F 84 DD 03 00 00` | `E9 DE 03 00 00 90` | proposed |
+| L3 | rejected: force the has-id branch instead | `0x1407BF50A` | `0x7BE90A` | `0F 85 60 03 00 00` | `E9 61 03 00 00 90` | refuted (fabricates a bogus rich-presence URL) |
+
+L2 is not needed: the line does not gate anything. L1 is not a byte edit but a code cave; it is
+listed because every launch depends on it.
+
+## Host bootstrap
+
+`H` rows are the listen-host set. Interactions are in
+[ListenHost](ListenHost#the-working-host-patch-set).
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| H1 | `StartPlay` accepts `Hosted` off-dedicated | `0x1407B2A2E` | `0x7B1E2E` | `84 C0` | `31 C0` | **applied** |
+| H2 | `Login` retention (return the spawned controller) | `0x141700822` | `0x16FFC22` | `7F 95` | `90 90` | **applied** |
+| H3 | skip `LoggedInPlayer.startLogin` | `0x140D48650` | `0xD47A50` | `40` | `C3` | **applied** |
+| H4 | NOP the inner `loadPlayerFromAppServer` call (if H3 reverted) | `0x140D487A4` | `0xD47BA4` | `E8 C7 E8 FF FF` | `90`×5 | **applied** (earlier builds) |
+| H5 | skip the empty-IID kick in `SetPlayerDefaults` | `0x1407B0EE3` | `0x7B02E3` | `84 C0` | `31 C0` | **applied** |
+| H6 | `ret` `activateServer` — cut registration completion | `0x140B7E4F0` | `0xB7D8F0` | `48 89 5C 24 10` | `C3` | **applied** |
+| H7 | `PreLogin` skips "No game session ID was provided" | `0x1407BB52D` | `0x7BA92D` | `84 C0 0F 84 28 03 00 00` | `31 C0` | **applied** |
+| H8 | `PreLogin` skips `NoHost` | `0x1407BBDC9` | `0x7BB1C9` | `84 C0 0F 84 28 03 00 00` | `31 C0` | **applied** |
+| H9 | force `m_registered` (kills "Server is initializing") | `0x1407BA713` | `0x7B9B13` | `0F 94 C3` | `30 DB 90` | **applied** |
+| H10 | skip `registerServer` entirely — **do not use with a joiner** | `0x1407B2DAF` | `0x7B21AF` | `84 C0` | `0C 01` | refuted for two clients (leaves `m_registered=0`) |
+| H11 | never travel from the host login (`Level` present) | `0x140B834FA` | `0xB828FA` | `E8 31 B7 C2 FF` | `90`×5 | proposed |
+| H12 | semantic `isHost` for every login (host-only, broad) | `0x140D431A0` | `0xD425A0` | `E8 CB 8E B5 FF` | `B0 01 90 90 90` | applied in host-only tests; **do not use with a joiner** |
+| H13 | disable the 900 s inactivity kick | `0x140CC61C0` | `0xCC55C0` | `40 55 41 56` | `C3` | **applied** (`ni7`) / verified |
+| H14 | extend the phase timer 900 → 86400 s | `0x140739AA6` | `0x738EA7` | `84 03 00 00` | `80 51 01 00` | proposed |
+
+Row H9's VA appears as `0x140ba713` in one round (R1006); that is a typo. The site is `0x1407BA713`
+and the quoted original `0F 94 C3` verifies there.
+
+## Match start
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| P3 | `checkAllPlayersLoaded` ≡ true | `0x1407B7320` | `0x7B6720` | `40 53 55 56` | `B0 01 C3 90` | **applied** (`ni8`+) |
+| P5 | gate 5b (`IsPlayInEditor`) can never reject | `0x140719440` | `0x718840` | `74 1B` | `90 90` | **applied** (`ni9`+) |
+| P5b | slot `+0x230` ≡ true (alternative to P5) | `0x14071FA90` | `0x71EE90` | `48 83 EC 38` | `B0 01 C3 90` | proposed (wider: four vtables) |
+
+P3 + P5 together produce the full lifecycle. P3 alone does nothing while gate 5b is false, and P5
+alone does nothing while gate 3 is false.
+
+## MatchOver
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| M1 | rewards report on the public proxy | `0x14071F5B9` | `0x71E9B9` | `48 8B 49 28` | `48 8B 49 20` (operand byte at `0x71E9BC`) | **applied** (`ni10`) — does **not** fix the fatal |
+| M2 | drop the `rewardsComplete` early-exit | `0x140CC01BE` | `0xCBF5BE` | `0F 84 D9 05 00 00` | `90`×6 | **applied** (`ni11`) — works with S2 |
+| S1 | skip `getAppServerManager` + the proxy call | `0x14071F5A5` | `0x71E9A5` | `E8 D6 AB 08 00` | `E9 18 00 00 00` | verified; insufficient alone |
+| S2 | skip the `giveEndOfMatchRewards` call | `0x140CC0172` | `0xCBF572` | `FF 90 80 02 00 00` | `90`×6 | **applied** (`ni11`) |
+
+`m_rewardsComplete` (`+0x31`) is written at exactly one site, `0x140CC0190` (`C6 41 31 01`),
+reachable only from the report's completion callback. S1/S2 without M2 gives "alive but stuck in
+MatchOver". A bare `ret` at `0x14071F010` is worse than a call-site NOP: three other tables/sites
+dispatch slot `+0x280`.
+
+## GC
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| G1 | F3 hook: bounded collector wait + abort before the mark | `0x140534110` | `0x533510` | `83 CA FF FF 15 6F F5 78 02` | `E9 D2 4A 58 03 90 90 90 90` | **applied** (installed client) |
+| G2 | F3 stub, 25 bytes, with 3000 ms | `0x143AB8BE7` | `0x3AB7DE7` | `00`×25 | `BAB80B0000FF1596AA20FF85C07505E91EB5A7FCE9F0B6A7FC` | **applied** |
+| G3 | `.rdata` `VirtualSize` → `0xDF5C00` | header | `0x2C8` | `FC 5A DF 00` | `00 5C DF 00` | **applied** |
+| G4 | `.rdata` `Characteristics` \|= `IMAGE_SCN_MEM_EXECUTE` | header | `0x2E4` | `40 00 00 40` | `40 00 00 60` | **applied** |
+| G5 | P1: skip entries with `tid == 0` | `0x140534100` | `0x533500` | `40 38 B9 84 01 00 00` | `83 B9 8C 01 00 00 00` | verified; **safe, insufficient** |
+| G5b | P1 flag edit (same row) | `0x140534107` | `0x533507` | `75` | `74` | verified |
+| G6 | liveness gate (`OpenThread`/`GetExitCodeThread`), 215-byte stub | `0x1405340FB` | `0x5334FB` | — | hook + stub at `0x143AB8AFC` (file `0x3AB7CFC`) | **applied** — does **not** fix the freeze |
+| G7 | bounded 100 ms wait, proceed anyway | `0x140534110` | `0x533510` | `83 CA FF` | `6A 64 5A` | **refuted** (66 s fatal) |
+| G8 | heap threshold 1 GiB in place (17 bytes) | `0x1405352D4` | `0x5346D4` | `48 63 43 7C 48 C1 E0 0F 48 3B 05 4D C8 58 03 73 23` | `48 63 43 7C 48 C1 E0 0F 48 3D 00 00 00 40 73 24 90` | verified, **not run** |
+| G9 | never collect from the target test | `0x1405352E3` | `0x5346E3` | `73 23` | `90 90` | verified, **not run** |
+| G10 | drop the second collection (halves the stall) | `0x140535358` | `0x534758` | `E8 83 EC FF FF` | `E9 12 00 00 00` | verified, **not run** |
+| G11 | abort target (correction) | `0x1405342F0` | `0x5336F0` | — | abort to `0x2F0`, **not** `0x2F7` | verified |
+
+**Correction to `GC_STALE_ENTRY.md`:** that report prints G5's file offsets as `0x533510` /
+`0x533517`. Those are the F3 hook bytes; the `CMP byte [RCX+0x184],DIL` site is at file `0x533500`,
+and `0x533517` is inside the `WaitForSingleObject` call. Apply G5 at `0x533500`/`0x533507`.
+
+The F3 timeout is the 4-byte little-endian immediate at file `0x3AB7DE8`: `E8 03 00 00` = 1000 ms,
+`B8 0B 00 00` = 3000 ms, `88 13 00 00` = 5000 ms. It is not part of any displacement.
+
+Revert: restore G1, zero `0x3AB7DE7..0x3AB7DFF`, restore the two header dwords (unless the liveness
+patch shares them), recompute the checksum.
+
+## Join-link crash
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| J1 | redirect `UrlAction` case 0 (`UJoinGame`) to the `UNoGame` body | table `0x140672E14` | `0x672214` | `EC 24 67 00` (RVA `0x6724EC`) | `3E 2A 67 00` (RVA `0x672A3E`) | proposed; byte-valid |
+| J2 | skip `connectToServer` | call site | `0x671DE4` | `E8 57 71 13 00` | `90`×5 | refuted (still fatal) |
+| J3 | skip `gotoState(JoiningGame)` | call site | `0x67192D` | `E8 9E AD 00 00` | `90`×5 | refuted (still fatal) |
+
+J1 is the published `UJOINGAME_CRASH.md` §6.1 entry, re-validated: only case 0 clobbers `R14`, so
+redirecting the whole case is safe. It has not been tested against a live crash because the fatal is
+a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-join-link-crash)).
+
+## Summary
+
+| class | count |
+|---|---|
+| applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, L1 |
+| applied, no effect on the target problem | M1, G6, H10 |
+| verified on a copy, never run | G8, G9, G10, H14, P5b, S1, J1 |
+| refuted | G7, J2, J3, H12-with-joiner, H10-with-joiner, L3 |
+| proposed only | L2, H11 |
+
+## Evidence
+
+`runtime/LISTEN_SERVER_STATIC.md` §1.3, `runtime/LISTEN_HOST_SPAWN.md` §3,
+`runtime/HOST_CONTROLLER_TRACE.md` §4, `runtime/HNS_LOGIN_DISCARD.md` §6,
+`runtime/NULL_IDENTITY_HOST.md` §3, `runtime/PHASE_ADVANCE_GATES.md` §4.1,
+`runtime/MATCHOVER_FATAL.md` §3, `runtime/GC_ABORT_ON_TIMEOUT.md` §2–§8,
+`runtime/GC_LIVENESS_PATCH.md` §2–§5, `runtime/GC_HEAP_TARGET.md` §3,
+`runtime/WAITURL_CRASH.md`, `MODLOG.md` R974–R1038.
