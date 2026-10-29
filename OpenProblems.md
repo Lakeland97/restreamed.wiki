@@ -3,69 +3,37 @@
 Ranked by what blocks a playable two-client match. Each entry states what is known, what is missing,
 and the next concrete step. Numbers are ordered by dependency, not difficulty.
 
-## 1. The contestants list is empty
+## 1. The player entity is missing from the datastore
 
-**State.** A joined two-client match runs and replicates phases (R1041), but at every round
-transition the host logs
-
-```
-DedicatedServerManager.hx:938: Player Player () was not on the contestants list!
-DedicatedServerManager.hx:938: Player DevUser () was not on the contestants list!
-```
-
-so scoring, round-win attribution and end-of-round awards never see either player.
-
-**Evidence.** `runtime/live/join2_host.log` ticks `[334]`, `[836]`; the same message appears in the
-ni11 host run immediately before `MatchOver`.
-
-**Missing.** The producer of the contestants list inside `DedicatedServerManager` and why the
-`SeekPlayerState` entries are not registered there. `Player Player ()` suggests the host's own entry
-also carries an empty display name, so name resolution and list membership may be separate defects.
-
-**Attempts.** Traced in `runtime/CONTESTANTS_LIST.md`: the only local producer is the
-`WaitingForPlayers` rebuild, keyed by `LoggedInPlayer.playerIID`, and that field is null on a listen
-host. Re-keying both sides by display name (R1044) made the message non-empty
-(`Player DevUser (DevUser)`) but left the map empty, because the record builder also receives the
-null id and registers nothing.
-
-**Next step.** Populate the identity: a cave on the path that creates the listen host's
-`LoggedInPlayer` (or inside `initializePlayerState`) that writes `playerIID` from the populated
-`name`/`playerSessionID` and calls `FUN_1407EA900(playerState, iid)` so the UE property matches.
-Design in `runtime/CONTESTANTS_FIX.md`.
-
-**Partial result (R1046).** The cave is built and verified (`runtime/contestants/apply_contestants_fix.py`,
-stub at `0x143AB8B60`). On a joined run the host's own key becomes `host-1` and its `hx:938` line
-disappears; the joining client is still keyed empty and still logs, because its
-`initializePlayerState` runs before the join fills the record. Fixing the timing is
-`runtime/JOINER_IDENTITY.md`.
-
-**Note.** The earlier blocker in this slot — the round not waiting for a second player — is fixed
-by the variant-B predicate (R1040, [ListenHost](ListenHost#waiting-for-a-second-player)).
-
-## 2. No pawn: the player entity is missing from the datastore
-
-**State.** With the restart gate opened (R1, `0x7d4c33`), `SLPlayerController.hx:115` disappears
-entirely, and the host instead logs, once per player at the join:
+**State.** Both players now carry a non-empty identity, and both contestants register:
 
 ```
-SLGameMode.hx:558: Failed to get entity for player Player: Result:UnknownError:  not in the datastore
-SLGameMode.hx:558: Failed to get entity for player DevUser: Result:UnknownError:  not in the datastore
+SLGameMode.hx:558: Failed to get entity for player Player: Result:UnknownError: host-1 not in the datastore
+SLGameMode.hx:558: Failed to get entity for player DevUser: Result:UnknownError: DevUser not in the datastore
 ```
 
-No pawn spawns, so no `Possess` and no `ClientRestart` follow on either side. `not in the datastore`
-is the `getBlob` key-miss signature, and the key is the player identity — which is empty on a listen
-host (OpenProblems §1). The two blockers are probably one.
+`DedicatedServerManager.hx:938` no longer fires. The remaining miss is the entity itself: the host
+datastore holds the login-time player entity under the session `playerIID` (`devuser`), not under
+`host-1` or the joiner's name.
 
-**Evidence.** `runtime/MATCH_PAWN.md` §1–§4, `runtime/live/ni14_host2.log`, `ACCOUNT_PLAYER_FIELDS.md`
-§1, [PatchIndex](PatchIndex#pawn--restart).
+**Evidence.** `runtime/live/ni16_host.log`, `runtime/CONTESTANTS_FIX.md`, `runtime/JOINER_IDENTITY.md`,
+`runtime/DATASTORE_ENTITY.md`, [PatchIndex](PatchIndex#contestants--scoring).
 
-**Next step.** Populate `playerIID` (OpenProblems §1, `runtime/CONTESTANTS_FIX.md`), then re-run the
-same cycle and check for `Possess` / `ClientRestart` on the client and a spawn line on the host.
+**Next step.** Either seed the host's datastore with entities under the identities it actually looks
+up (mock-side, branch-B entity payload), or make the lookup key equal the session `playerIID`. The
+trace of `SLGameMode.hx:558` and the exact key is in `runtime/DATASTORE_ENTITY.md`.
 
-**Partial result (R1046).** With the identity cave, the host's lookup key becomes `host-1` and the
-joining client's is still empty — so one of the two `:558` lines now carries a real key. Both still
-miss the mock datastore; whether that is the session-id keying (`host-1` is a harness value) or the
-empty joiner key is open.
+## 2. No pawn, therefore no possession
+
+**State.** The restart gate is open (R1) and the identity is populated, so the only thing between a
+joined match and a pawn is the entity fetch above. No `Possess`, `ClientRestart` or spawn line appears
+on either side, and `LogGameMode … Player start not found` does not appear, which places the stop
+before player-start selection.
+
+**Evidence.** `runtime/MATCH_PAWN.md` §1–§4, `runtime/live/ni14_host2.log`, `runtime/live/ni16_host.log`.
+
+**Next step.** Clear the entity fetch (OpenProblems §1) and re-run; the next observable is either the
+spawn/`Possess` chain or `Player start not found`.
 
 ## 2. The joined client runs at ~0.16 fps
 
