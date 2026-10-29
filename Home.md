@@ -24,9 +24,11 @@ the runtime logs outside the published tree; published artifacts are `mock_appse
 | Client-hosted listen server | **Works** — binds UDP 7777 on `GameCon` after one 2-byte `StartPlay` patch | [ListenHost](ListenHost) |
 | Second client joins | **Works** — native `ClientTravel`, `Join succeeded: DevUser`, `Welcomed … BP_TagGameMode_C` | [Joining](Joining) |
 | Joined client keeps running | **Partial** — only with the F3 GC patch (3000 ms); ~0.16 fps | [GC](GC) |
-| Match lifecycle | **Works** on the host with P3+P5 — `WaitingForPlayers → StartingRound → InRound → RoundEnding → MatchOver` in ~11 s | [ListenHost](ListenHost) |
+| Match lifecycle | **Works** — `WaitingForPlayers → StartingRound → InRound → RoundEnding → AfterRound → flashSale → StartingRound`, repeating | [ListenHost](ListenHost) |
 | MatchOver → awards | **Works** with S2+M2; the host parks at the awards screen, no fatal | [ListenHost](ListenHost) |
-| Match that waits for a second player | **Blocked** — the forced predicate starts the round before anyone can join | [OpenProblems](OpenProblems) |
+| Match that waits for a second player | **Works** — variant-B predicate (`0x7b67c8`) holds `WaitingForPlayers` until a second `SeekPlayerState` exists | [ListenHost](ListenHost) |
+| Joined two-client match | **Works** — host + F3 client run multiple rounds with phase replication; no fatal on either side | [Joining](Joining) |
+| Score / round win attribution | **Blocked** — host logs `DedicatedServerManager.hx:938: Player … was not on the contestants list!` every round | [OpenProblems](OpenProblems) |
 | Playable frame rate | **Blocked** — hxcpp Immix stop-the-world handshake costs 3 s per collection under x86 translation | [GC](GC) |
 | Dedicated server | **Blocked/closed** — this build ships no server mode | [RuledOut](RuledOut) |
 | Console / non-UI entry to a map | **Blocked** — no `-ExecCmds`, no registered command, cheats are a Haxe table keyed by strings with spaces | [RuledOut](RuledOut) |

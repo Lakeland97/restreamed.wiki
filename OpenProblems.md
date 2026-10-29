@@ -3,28 +3,31 @@
 Ranked by what blocks a playable two-client match. Each entry states what is known, what is missing,
 and the next concrete step. Numbers are ordered by dependency, not difficulty.
 
-## 1. The round does not wait for a second player
+## 1. The contestants list is empty
 
-**State.** P3 forces `checkAllPlayersLoaded` ≡ true, so `SeekGameMode`'s gate 3 passes on an empty
-player array and the host runs `WaitingForPlayers → StartingRound → InRound → RoundEnding →
-MatchOver` in ~11 s with nobody connected. A client launched afterwards reaches HOME too late; the
-round is over and the host is parked at the awards screen.
+**State.** A joined two-client match runs and replicates phases (R1041), but at every round
+transition the host logs
 
-**Evidence.** `runtime/PHASE_ADVANCE_GATES.md` §4.3 and §8; the ni9 host log in
-[ListenHost](ListenHost#phase-lifecycle); `LAB_BACKLOG.md` "Match start" paragraph.
+```
+DedicatedServerManager.hx:938: Player Player () was not on the contestants list!
+DedicatedServerManager.hx:938: Player DevUser () was not on the contestants list!
+```
 
-**Missing.** A predicate that requires a second `SeekPlayerState`. `runtime/WAIT_FOR_TWO.md` is
-cited by the backlog and **does not exist on disk**, so the design has to be re-derived from
-`PHASE_ADVANCE_GATES.md` §8 and the `checkAllPlayersLoaded` body (`0x1407b7320`).
+so scoring, round-win attribution and end-of-round awards never see either player.
 
-**Next step.** Replace P3 with a version that returns true only when the game state's player array
-has ≥ 2 entries, or gate the `gotoPhase(StartingRound)` call at `0x140719458` on
-`gameState.players.length >= 2`. Both are code caves, not byte edits; `MinPlayersToAutoStart=2` in
-`DefaultGame.ini:27` is the config-level hint that the shipped game had the same idea. Verify
-offline by decoding the cave with `objdump` before any launch.
+**Evidence.** `runtime/live/join2_host.log` ticks `[334]`, `[836]`; the same message appears in the
+ni11 host run immediately before `MatchOver`.
 
-**Risk.** The phase clock is 900 s (H13/H14); a predicate that waits must not let the inactivity kick
-fire first.
+**Missing.** The producer of the contestants list inside `DedicatedServerManager` and why the
+`SeekPlayerState` entries are not registered there. `Player Player ()` suggests the host's own entry
+also carries an empty display name, so name resolution and list membership may be separate defects.
+
+**Next step.** Static trace of `DedicatedServerManager.hx:938` and its list field: find every writer,
+identify the registration call (likely a phase or `PlayerState` hook that a standalone listen host
+never runs), and decide whether to call it from the host bootstrap or patch the read.
+
+**Note.** The earlier blocker in this slot — the round not waiting for a second player — is fixed
+by the variant-B predicate (R1040, [ListenHost](ListenHost#waiting-for-a-second-player)).
 
 ## 2. The joined client runs at ~0.16 fps
 

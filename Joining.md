@@ -169,3 +169,49 @@ stops identically (R1009).
 `runtime/LISTEN_JOIN_STATIC.md` §3, `PROCESSURL_JOIN.md` §5,
 logs `runtime/live/client6_after60.log`, `host6_timeout.log`, `f3_client.log`, `f3_host.log`,
 `MODLOG.md` R1003–R1011, R1013.
+
+## Verified joined match
+
+Host = the full patch set (R1038 S2+M2) plus the variant-B ≥2-player predicate (R1040); client =
+F3 (3000 ms GC timeout). Travel is issued by `tools/frida_travel2.py`, which detaches on the main
+thread; the older wait-and-travel script segfaults when it detaches inside the message callback.
+
+Host (`runtime/live/join2_host.log`):
+
+```
+22:25:59 gotoPhase(WaitingForPlayers) / Starting match 9F314DFE40A568AC2A0592AA64F66EBD
+22:29:10 LogNet: Join succeeded: DevUser
+22:29:10 gotoPhase(StartingRound)
+22:29:16 gotoPhase(InRound)      22:29:16 gotoPhase(RoundEnding)
+22:29:21 gotoPhase(AfterRound)   22:29:31 gotoPhase(EnteringFlashSale)
+22:29:31 gotoPhase(flashSale)    22:29:31 gotoPhase(StartingRound)
+22:29:37 gotoPhase(InRound)      22:29:37 gotoPhase(RoundEnding)
+22:29:42 gotoPhase(AfterRound)
+```
+
+Client (`runtime/live/join2_client.log`):
+
+```
+22:29:03 LogNet: Welcomed by server (Level: /Game/Maps/GameCon/GameCon_PersistentLevel,
+         Game: /Game/Blueprints/Modes/BP_TagGameMode.BP_TagGameMode_C)
+22:29:16 Received phase: InRound        Transition StartingRound -> InRound
+22:29:17 Received phase: RoundEnding
+22:29:21 Received phase: AfterRound
+22:29:32 Received phase: StartingRound  Transition AfterRound -> StartingRound
+22:29:40 Received phase: RoundEnding
+22:29:43 Received phase: AfterRound
+```
+
+The client connection line names `SeekPlayerController_0`, so the joiner has a player controller.
+No `Fatal` occurs on either side. Network ticks on the client are 6–7 s apart because it runs at
+~0.16 fps, but phase messages still arrive.
+
+First host error of the joined state, once per round transition:
+
+```
+DedicatedServerManager.hx:938: Player Player () was not on the contestants list!
+DedicatedServerManager.hx:938: Player DevUser () was not on the contestants list!
+```
+
+See [OpenProblems](OpenProblems) §1.
+
