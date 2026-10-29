@@ -19,9 +19,14 @@ datastore holds the login-time player entity under the session `playerIID` (`dev
 **Evidence.** `runtime/live/ni16_host.log`, `runtime/CONTESTANTS_FIX.md`, `runtime/JOINER_IDENTITY.md`,
 `runtime/DATASTORE_ENTITY.md`, [PatchIndex](PatchIndex#contestants--scoring).
 
-**Next step.** Either seed the host's datastore with entities under the identities it actually looks
-up (mock-side, branch-B entity payload), or make the lookup key equal the session `playerIID`. The
-trace of `SLGameMode.hx:558` and the exact key is in `runtime/DATASTORE_ENTITY.md`.
+**Result (R1050).** Mock-side seeding cannot work: the listen host never contacts the appserver. Its
+whole log is 64 lines, with no handshake, no `startSession`, no `LoginGameMode` state — the host
+patch set short-circuits login, so the process-wide `SessionDataStore` is empty and the lookup is not
+a key mismatch but a missing entity.
+
+**Next step.** Choose between letting the host log in (revert the login skips and host from HOME),
+seeding the datastore in-process, or skipping the entity use in `SetPlayerDefaults`; the static
+decision is in `runtime/HOST_DATASTORE.md`.
 
 ## 2. No pawn, therefore no possession
 

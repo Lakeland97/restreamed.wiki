@@ -312,3 +312,17 @@ without the IID loop:
 Observed: a standalone host logs `gotoPhase(WaitingForPlayers)` / `Starting match <guid>` and stays
 there instead of advancing to `StartingRound`. The joined two-player run remains unverified.
 
+## The host has no appserver session
+
+The working host patch set short-circuits the login state machine, so the listen process boots
+straight into `GameCon?listen?IsHost=true&PlayerSessionID=host-1` without a handshake. Its own log
+contains no `Handshaking`, no `LoggedIn`, and no `startSession` (R1050), and the mock never sees a
+request from it.
+
+Consequences:
+
+- the process-wide `SessionDataStore` is empty, so `SLGameMode.SetPlayerDefaults` cannot fetch a
+  player entity (`SLGameMode.hx:558 … not in the datastore`), and mock-side entity payloads cannot
+  reach the host;
+- contestant registration still works, because it is built from `LoggedInPlayer`, not the datastore.
+

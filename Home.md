@@ -30,7 +30,7 @@ the runtime logs outside the published tree; published artifacts are `mock_appse
 | Joined two-client match | **Works** — host + F3 client run multiple rounds with phase replication; no fatal on either side | [Joining](Joining) |
 | Player identity in a match | **Works** — cave populates `playerIID`; keys are `host-1` and `DevUser` | [OpenProblems](OpenProblems) |
 | Score / round win registration | **Works** — both contestants register; `hx:938` no longer fires | [OpenProblems](OpenProblems) |
-| Pawn spawn in a match | **Blocked** — `SLGameMode.hx:558 … not in the datastore` for both keys, before any spawn | [OpenProblems](OpenProblems) |
+| Pawn spawn in a match | **Blocked** — the host has no appserver login, so its datastore is empty and `SLGameMode.hx:558 … not in the datastore` precedes any spawn | [OpenProblems](OpenProblems) |
 | Playable frame rate | **Blocked** — hxcpp Immix stop-the-world handshake costs 3 s per collection under x86 translation | [GC](GC) |
 | Dedicated server | **Blocked/closed** — this build ships no server mode | [RuledOut](RuledOut) |
 | Console / non-UI entry to a map | **Blocked** — no `-ExecCmds`, no registered command, cheats are a Haxe table keyed by strings with spaces | [RuledOut](RuledOut) |
