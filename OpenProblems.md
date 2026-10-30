@@ -12,9 +12,19 @@ works.
 **Evidence.** Client logs with `GamePhaseManager.BeginPlay()` and later phase receipts while the screen
 stays on `LOADING`; `runtime/LOADING_SCREEN.md`.
 
-**Next step.** Find the dismissal call and the event that should trigger it (a client-side restart /
-possess notification, a travel-complete RPC, or a Haxe flag), then either call it once the pawn exists
-or send the missing notification from the host.
+**What was found.** The widget is created on travel and its close routine (`FUN_1407D9E60`) is simply
+never called: the only success trigger is a dedicated-server map-loaded branch or a `connectToServer`
+callback, and a native-travel join runs neither. Calling the close directly dismisses the screen and
+the live match renders (`Round 1/3`, HUD, character in world).
+
+**Remaining problem.** In this environment the close is followed by a `RenderingThread.cpp:682` fatal
+within a minute, whether it is called at 15 s or 60 s. The loading screen masks a render thread that
+never becomes ready here; the same failure class as the collector stall. Whether a native machine
+behaves differently is unmeasured.
+
+**Next step.** Establish whether a client left on the loading screen also fatals on its own (control
+run), then close the screen only once the render thread is healthy — or accept the render limit as
+environmental and document it.
 
 ## 2. The host has no appserver session
 
