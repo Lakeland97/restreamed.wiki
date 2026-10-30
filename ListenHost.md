@@ -172,9 +172,11 @@ is `<= 1`: it calls `0x130` at `0x140cbe430`, the predicate `0x140ccf170` resolv
 `SeekTagGameState+0x198` and compares at `0x140ccf3f0` (`cmp $1; setle`), then calls
 `gotoPhase(RoundEnding)`.
 
-The phase clock is inert: `+0x108` writes `m_timeLimitReached` and `onUpdate` never reads it, while
-the duration argument is 0. So a Tag round ends when one contestant remains, not on a timer. A solo
-host therefore ends a round immediately; two idle clients never do.
+The duration is live: `DefaultGame.ini` sets `RoundDuration=180` for `SeekTagPhaseManager`, and the
+phase receives it. The flag it latches is dead, though: `+0x108` writes `m_timeLimitReached` at
+`0x140cbe1b0` (`c6 41 30 01 c3`) and `onUpdate` never reads it, so time alone does not end a round.
+A Tag round ends when one contestant remains. A solo host therefore ends a round immediately; two
+idle clients never do.
 
 Test aid: raise the threshold to 2 (file `0xCCE7F2`, `01` -> `02`) to make a two-contestant round end
 on the first tick. That is a rig patch, not a fix.
