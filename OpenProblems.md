@@ -63,7 +63,7 @@ than the remaining gap justifies.
 
 | item | result | evidence |
 |---|---|---|
-| The join-link reply crashed the client | the mock now returns the public-plane `DataStoreUpdateResponse` envelope; the handler prints `Response: Success(UJoinGame(...))` and the client travels to the returned host | [Matchmaking](Matchmaking#the-join-link-crash), `runtime/live/url_dsur6.log` |
+| The join-link reply crashed the client | the mock now returns the public-plane `DataStoreUpdateResponse` envelope; the handler prints `Response: Success(UJoinGame(...))` and the client travels to the returned host, whose Join case sends its own map (`ClientTravel(server LastURL/current package)`) while the URL's map token is never read | [Matchmaking](Matchmaking#the-join-link-crash), `runtime/live/url_dsur6.log` |
 | A joined client stayed on the loading screen | the client build returns from `openLocalLoadingScreen` (file `0x7D9B80`, `40` -> `C3`, the `play` profile), so no widget is created; the joined client renders the Tag intro, `Round 1/3 02:32`, the scoreboard and the HUD with no fatal and no overlay. For an unpatched client the overlay arms the map-loaded latch instead. Calling the close routine directly crashes the render thread | [Joining](Joining#leaving-the-loading-screen), [Overlay](Overlay) |
 | Round did not wait for a second player | variant-B predicate, `playerArray.length >= 2` at file `0x7b67c8` | [ListenHost](ListenHost#waiting-for-a-second-player) |
 | Host died at `MatchOver` | S2 + M2 (`0xcbf572`, `0xcbf5be`); host survives to the awards UI | [PatchIndex](PatchIndex#matchover) |
