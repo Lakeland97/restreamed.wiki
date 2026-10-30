@@ -2,6 +2,20 @@
 
 Byte edits used or proposed, with originals read from the shipped `Streamline.exe`.
 
+## Applying the patches
+
+A patched executable is never distributed. `tools/patch_client.py` applies a named profile to your own
+copy, verifies the original bytes at every site first, and recomputes the PE checksum:
+
+```
+python3 tools/patch_client.py --profile host --in Streamline.exe --out Streamline.host.exe
+python3 tools/patch_client.py --profile client --in Streamline.exe --out Streamline.client.exe
+python3 tools/patch_client.py --profile list
+```
+
+`client` is the DRM identity cave, needed by a copy that logs in; `host` is the listen-host set and its
+caves. `--add`/`--drop` compose variants, and `--verify` checks an existing output.
+
 ## Offset rules
 
 | section | VMA | raw | delta | rule |
