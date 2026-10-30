@@ -20,9 +20,12 @@ the menu is untouched.
 The panel fetches a plain-text registry over HTTP (`overlay.ini`: `host`, `port`, `path`):
 
 ```
-Lab Server Alpha|127.0.0.1:7777
+Lab Server Alpha|127.0.0.1:7777|3|16
 Remote Example|203.0.113.9:7777
 ```
+
+The third and fourth fields are optional player counts; when present the row reads
+`name  3/16  host:port`.
 
 Selecting a row calls the same native travel the joiner uses (`FUN_14148FA60` with an `FString`,
 `num = len + 1`, zeroed `FGuid`), so the client connects to the chosen host.
