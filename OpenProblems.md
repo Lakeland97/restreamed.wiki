@@ -29,7 +29,9 @@ client exits silently once the container returns an entity — whether that enti
 the factory (`StringMap.get(NULL)` at `0x14105733C`), so a 116-byte cave rebuilt the wardrobe's
 `{colorTheme: ""}` map and called `getSingleton`; the page opened but the pick still exited the client
 with no fatal. The factory dereference is therefore not the whole story (or the cave's map-call shape
-is wrong). The guard-only build survives the same sequence.
+is wrong). A variant that calls the wrapper `0x140894E60` (as the game's own `getSingletonCosmetic` does)
+instead of the inner `0x140894B30` is built but untested — its click run landed on the Streamote panel
+before the menu was ready. The guard-only build survives the same sequence.
 
 **Next step.** Probe `getSingleton` on the pick (params pointer, cache key, returned Result tag) and
 compare with the key `initCosmetics` used at `0x1405FAA36`; without that observation the cave is
