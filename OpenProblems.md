@@ -24,11 +24,12 @@ item through the container and fails. Create-on-miss in `FUN_141084C80` only cha
 `w6_select.png` (create-on-miss variant), `runtime/COSMETIC_ENTITY.md`.
 
 **Tried.** `__singleton__` is the instanceID `getSingleton` gives the cached entity, and the apply stores
-it in the slot→id map; the re-resolve then asks the container for that literal. Two patched variants —
-give the singleton the template id as its instanceID, or make the three consumers read the templateID,
-each with a corrected create-on-miss on a container miss — exit the client silently when the slot page
-opens, with no fatal line. The guard-only build survives the same sequence, so the branch is parked
-until a fault address is captured on a consume-only and a create-only build.
+it in the slot→id map; the re-resolve then asks the container for that literal. Create-on-miss alone is
+safe — the page still opens and the client survives — but it cannot satisfy the literal. Making the
+three consumers read the templateID, or giving the singleton the template id as its instanceID, each
+exits the client silently when the slot page opens, with no fatal line. The guard-only build survives the
+same sequence, so the consumer/identity route is parked until a fault address is captured for each
+variant alone.
 
 **Next step.** Capture that fault, then decide between the singleton identity, the three consumers, and
 the container entry. Item-template creation alone cannot satisfy the reference.
