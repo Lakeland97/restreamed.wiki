@@ -114,6 +114,17 @@ pawn) and only removes the `*(int32*)(PS+0x468) > 1` appserver-data requirement.
 reaches `SLGameMode.hx:558: Failed to get entity for player …: not in the datastore` for both
 players, before any pawn spawn.
 
+## Post-match loop
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| L1 | hook the `rewardsComplete` gate to re-enter `WaitingForPlayers` | `0x140CC01C8` | `0xCBE9C8` | `0F 84 D9 05 00 00` (site bytes verified by `apply_postmatch.py`) | `E9 2F 89 DF 02 90` + 31-byte cave at `0x143AB8AFC` | **applied** (R1051) — transition works, fatal ~1.6 s later |
+| L2 | `.rdata` header for the same cave | header `0x2C0` | `0x2C8` / `0x2E4` | VS `0x00DF5AFC`, chars `0x40000040` | VS `0x00DF5C00`, chars `0x60000040` | **applied** |
+
+R1051 host log: `MatchOver → WaitingForPlayers` with the correct `currentPhaseName` and a new
+`Starting match`, then `LogWindows:Error: === Critical error: ===` with an empty message 1.6 s later.
+The transition is byte-safe; the fault is in what follows (`runtime/POST_MATCH_LOOP2.md`).
+
 ## GC
 
 | id | purpose | VA | file | original | patch | status |
@@ -160,6 +171,7 @@ a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-j
 | applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, L1, R1, C1, C4, C5 |
 | applied, no effect on the target problem | M1, G6, H10 |
 | verified on a copy, never run | G8, G9, G10, H14, P5b, S1, J1, R2 |
+| applied, partial | L1, L2 |
 | refuted | G7, J2, J3, H12-with-joiner, H10-with-joiner, L3, C2, C3, C3' |
 | proposed only | L2, H11 |
 
@@ -171,5 +183,5 @@ a native fault whose site is still unidentified ([Matchmaking](Matchmaking#the-j
 `runtime/MATCHOVER_FATAL.md` §3, `runtime/GC_ABORT_ON_TIMEOUT.md` §2–§8,
 `runtime/GC_LIVENESS_PATCH.md` §2–§5, `runtime/GC_HEAP_TARGET.md` §3,
 `runtime/WAITURL_CRASH.md`, `runtime/CONTESTANTS_LIST.md`, `runtime/CONTESTANTS_FIX.md`, `runtime/JOINER_IDENTITY.md`,
-`runtime/MATCH_PAWN.md`, `runtime/POST_MATCH_LOOP.md`,
+`runtime/MATCH_PAWN.md`, `runtime/POST_MATCH_LOOP.md`, `runtime/POST_MATCH_LOOP2.md`,
 `MODLOG.md` R974–R1044.

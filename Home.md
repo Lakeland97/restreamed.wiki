@@ -26,6 +26,7 @@ the runtime logs outside the published tree; published artifacts are `mock_appse
 | Joined client keeps running | **Partial** — only with the F3 GC patch (3000 ms); ~0.16 fps | [GC](GC) |
 | Match lifecycle | **Works** — `WaitingForPlayers → StartingRound → InRound → RoundEnding → AfterRound → flashSale → StartingRound`, repeating | [ListenHost](ListenHost) |
 | MatchOver → awards | **Works** with S2+M2; the host parks at the awards screen, no fatal | [ListenHost](ListenHost) |
+| Post-match loop | **Partial** — the cave re-enters `WaitingForPlayers`, then faults ~1.6 s later | [OpenProblems](OpenProblems) |
 | Match that waits for a second player | **Works** — variant-B predicate (`0x7b67c8`) holds `WaitingForPlayers` until a second `SeekPlayerState` exists | [ListenHost](ListenHost) |
 | Joined two-client match | **Works** — host + F3 client run multiple rounds with phase replication; no fatal on either side | [Joining](Joining) |
 | Player identity in a match | **Works** — cave populates `playerIID`; keys are `host-1` and `DevUser` | [OpenProblems](OpenProblems) |
