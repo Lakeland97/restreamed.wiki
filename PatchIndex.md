@@ -13,11 +13,12 @@ python3 tools/patch_client.py --profile client --in Streamline.exe --out Streaml
 python3 tools/patch_client.py --profile list
 ```
 
-`client` is the DRM identity cave, needed by a copy that logs in; `host` is the listen-host set and its
-caves. `--add`/`--drop` compose variants, and `--verify` checks an existing output.
+`client` is the DRM identity cave, needed by a copy that logs in; `home-model` adds the cosmetics fix
+so the HOME player is dressed; `host` is the listen-host set and its caves. `--add`/`--drop` compose variants, and `--verify` checks an existing output.
 
 Both outputs were run: the `host` build boots into `WaitingForPlayers`, and the `client` build passes
-the launcher check (`Using DRM: FakeID(restrea1)`) and reaches `LoggedIn`.
+the launcher check (`Using DRM: FakeID(restrea1)`) and reaches `LoggedIn`. `home-model` was run too:
+zero `No SkeletalMesh` warnings (was 32) and the HOME character is fully dressed.
 
 ## Offset rules
 

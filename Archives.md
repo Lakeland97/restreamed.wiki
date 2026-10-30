@@ -40,6 +40,10 @@ No commerce or entitlement backend is modelled. The official store is gone, so c
 as owned: the client applies whatever the entity data names, with no purchase check and no store
 round-trip.
 
+The HOME character is dressed by the patch set's `home-model` profile. Without it the cosmetics block
+dresses the `head` component and the per-slot sync immediately clears it (`SetSkeletalMesh(null)` at
+`0x1405E7BBF`), leaving 32 `No SkeletalMesh` warnings and no body.
+
 | domain | values |
 |---|---|
 | slots | `CosmeticSlot`, constructor order at `.rdata 0x3AF03A0`: None, Face, Hair, Hat, HatHair, Beard, Eyewear, Torso, Legs, Hands, Feet, Weapon, Boost, Taunt, AnimatedHat. Slot index 1 (Face) is the component tagged `head` |
