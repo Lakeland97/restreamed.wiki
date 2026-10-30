@@ -17,7 +17,10 @@ the menu is untouched.
 
 ## Servers
 
-The panel fetches a plain-text registry over HTTP (`overlay.ini`: `host`, `port`, `path`):
+The panel fetches a plain-text registry over HTTP (`overlay.ini`: `host`, `port`, `path`). The
+repository ships a minimal registry in `tools/registry_server.py`: it serves the list, accepts
+`POST /heartbeat` from a running server, drops entries older than `--ttl`, and with `--probe` also
+TCP-connects to each entry so dead hosts disappear. List format:
 
 ```
 Lab Server Alpha|127.0.0.1:7777|3|16
