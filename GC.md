@@ -2,6 +2,10 @@
 
 A joined client does not crash; it stops inside the hxcpp Immix stop-the-world handshake. A bounded-wait patch gets it past the stall at ~6 s per frame.
 
+That stall was observed while the client still owned the loading widget. With the loading screen removed
+(`play`, [Joining](Joining#leaving-the-loading-screen)) the same client joins and renders without the
+bounded wait. The patch below is a diagnostic for the stall, not a requirement of any shipped profile.
+
 ## What was observed
 
 ```
