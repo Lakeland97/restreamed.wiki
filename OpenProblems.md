@@ -62,7 +62,7 @@ than the remaining gap justifies.
 
 | item | result | evidence |
 |---|---|---|
-| A joined client stayed on the loading screen | overlay arms the client's own map-loaded latch (`setMapLoaded`, `FUN_1407DA770`) eight seconds after the widget appears; the game's tick then closes the screen and the client renders `Round 2/3`, the scoreboard and the HUD with no fatal. Calling the close routine directly crashes the render thread | [Overlay](Overlay), `runtime/LOADING_SCREEN.md` |
+| A joined client stayed on the loading screen | the client build returns from `openLocalLoadingScreen` (file `0x7D9B80`, `40` -> `C3`, the `play` profile), so no widget is created; the joined client renders the Tag intro, `Round 1/3 02:32`, the scoreboard and the HUD with no fatal and no overlay. For an unpatched client the overlay arms the map-loaded latch instead. Calling the close routine directly crashes the render thread | [Joining](Joining#leaving-the-loading-screen), [Overlay](Overlay) |
 | Round did not wait for a second player | variant-B predicate, `playerArray.length >= 2` at file `0x7b67c8` | [ListenHost](ListenHost#waiting-for-a-second-player) |
 | Host died at `MatchOver` | S2 + M2 (`0xcbf572`, `0xcbf5be`); host survives to the awards UI | [PatchIndex](PatchIndex#matchover) |
 | Joiner never received a started round | phases replicate: `Received phase: InRound / RoundEnding / AfterRound / StartingRound`, multiple rounds, no fatal | [Joining](Joining#verified-joined-match) |
