@@ -135,24 +135,26 @@ connection. A failed connect logs `Error connecting to server <host>:<port>`
 
 ### The join-link crash
 
-The correct reply reaches `UJoinGame` case 0, sets the local player and calls `connectToServer`, then
-dies:
+The reply dies **before** the handler closure runs, not after it:
 
-- the frame counter is frozen across `Response:` → banner → `gotoState Error` → fatal, so the fault is
-  synchronous in the reply call stack, not a timer;
-- the text is `Fatal error!` from `GErrorHist`, which `FWindowsErrorOutputDevice::HandleError` prints
-  when no `UE_LOG(..., Fatal, …)` message was recorded — an unhandled native fault. Two Windows crash
-  reports give exception `c0000005` with the fault in `combase` at `0x2a46a0`.
+- The empty banner is `FWindowsErrorOutputDevice::HandleError` printing `GErrorHist`, which still holds
+  the PreInit default `Fatal error!`: no `UE_LOG(..., Fatal, ...)` or error-history writer ran.
+- The closure's first statement is a `Response:` trace. It is absent in every captured
+  `Result.Success(...)` run — including `Success(UNoGame())` with no payload — and present only in an
+  `Error(...)` run, which dies later in `gotoState(Error)`.
+- Therefore every handler-side patch tried so far (tag-0 skip, `connectToServer`, `gotoState`,
+  loading screen) is behind the fault and cannot fix it. The `UJoinGame` fields are total and cannot
+  abort.
+- The first divergence from the working native travel is the `model.Result` tag, not a URL option; the
+  bare `Result.Success(UrlAction)` reply shape is accepted by other ops.
 
-No `WaitingForURL` timer exists ([RuledOut](RuledOut#the-10-s-waitingforurl-timer)). Ruled out: skipping
-`connectToServer` (file `0x671de4`), `gotoState(JoiningGame)` (file `0x67192d`) or the loading screen.
-The tag-0 body skip at file `0x672214` is byte-valid; the more conservative equivalent target is
-`0x671e36`. Remaining candidates are the `get_partyManager` derefs (`0x14067f4d2`, `0x14067f4d5`) and the
-`gotoState` beacon send (`0x14067de73`, `0x14067de92`). The faulting instruction is **[UNK]**: the fault
-has not been captured under a debugger.
+No `WaitingForURL` timer exists ([RuledOut](RuledOut#the-10-s-waitingforurl-timer)).
 
-A native `ClientTravel` call joins the same listen host without `processUrl`, `UJoinGame` or
-`connectToServer` ([Joining](Joining#native-travel-abi)).
+Next: the 5-byte discriminator at `0x14067227F` (file `0x67167F`, `E8 9C 2F 1F 00` → `E9 DB 00 00 00`)
+skips the closure's `Std.string`+trace prologue. If it survives, that block is the fault; if it still
+dies, the reply never reaches the closure and the fault is in the remoting dispatch/deserializer, which
+needs a dump or a response-consumer hook. The mock also resolves `gameSession` to `"port"` (R6 is
+wire-ordered; `Y0:` is the correct token) — a correctness fix, not this fatal.
 
 ## Hosted / NoHost / Solo variants
 
