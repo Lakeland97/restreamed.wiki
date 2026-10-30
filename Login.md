@@ -140,7 +140,13 @@ GUL_IID_TEMPLATE_BLOB=player
 GUL_CTX_PROVIDER_ENUM=1
 GUL_CTX_PROVIDER_IDX=2
 GUL_USER_POLL_DELAY=10
+GUL_TRACK_DELAY=0
 GUL_M_DRM=3
+GUL_IID_TEMPLATE=player
+GUL_IID_TEMPLATE_BLOB=player
+GUL_URL_ACTION=join
+GUL_TRACK_STYLE=result
+GUL_NOCL=0
 ```
 
 `GUL_IID`/`GUL_NAME` pin one identity for single-client fixtures; omit them for per-session names

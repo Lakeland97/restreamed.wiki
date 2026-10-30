@@ -13,10 +13,18 @@ export GUL_DSUR_B_OPS=startSession
 export GUL_DSUR_HX=1
 export GUL_DSUR_HX_PURPOSE=game
 export GUL_DSUR_HX_TEMPLATE=1
+export GUL_DSUR_HX_TAIL=0
 export GUL_HS_MODE=resultdsur
 export GUL_CTX_PROVIDER_ENUM=1
 export GUL_CTX_PROVIDER_IDX=2
 export GUL_USER_POLL_DELAY=10
+export GUL_TRACK_DELAY=0
+export GUL_M_DRM=3
+export GUL_IID_TEMPLATE=player
+export GUL_IID_TEMPLATE_BLOB=player
+export GUL_URL_ACTION=join
+export GUL_TRACK_STYLE=result
+export GUL_NOCL=0
 python3 mock_appserver.py 8096
 ```
 
