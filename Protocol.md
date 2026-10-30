@@ -47,6 +47,16 @@ Omitting value 1 is a hard failure: `LoginGameMode.hx:403: Invalid char`, the se
 past the body end. A bare `DataStoreUpdateResponse` reply fails this way; affected ops:
 `startSession`, `checkVersion`, `clientHeartbeat`, `getConfig`, `getOpenServer`, `getServerIp`.
 
+## Empty-payload Success
+
+Some ops take `n` + `Result.Success` around an empty anonymous object (`og`):
+
+| op | arguments | reply |
+|---|---|---|
+| `giveEndOfMatchRewards` | `provider` (`model.component.player.AccountProvider` enum), `accountID` (String), `score` (Int) | `hxrnwY12:model.ResultY7:Success:1og` |
+
+Observed on `/remoting/appserver/` with `score = 0`.
+
 ## Result and DSUR
 
 `model.Result`:
