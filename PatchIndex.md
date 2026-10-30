@@ -176,7 +176,11 @@ Revert: restore G1, zero `0x3AB7DE7..0x3AB7DFF`, restore the two header dwords (
 | J2 | skip `connectToServer` | call site | `0x671DE4` | `E8 57 71 13 00` | `90`×5 | refuted (still fatal) |
 | J3 | skip `gotoState(JoiningGame)` | call site | `0x67192D` | `E8 9E AD 00 00` | `90`×5 | refuted (still fatal) |
 
-Only case 0 clobbers `R14`, so redirecting the whole case is safe. J1 is not run; the fatal is a native fault whose site is unidentified ([Matchmaking](Matchmaking#the-join-link-crash)).
+Only case 0 clobbers `R14`, so redirecting the whole case is safe. J1 is not run and is no longer
+needed: the fatal is the public-plane payload dyncast at `0x1411F77C9` failing on a bare
+`Result.Success(UrlAction)` and dereferencing null at `0x1411F781E`, before the handler. The mock now
+returns the branch-A `DataStoreUpdateResponse` envelope and the client reaches `Response: Success(...)`
+and travels. No client patch is required ([Matchmaking](Matchmaking#the-join-link-crash)).
 
 ## Loading screen
 
