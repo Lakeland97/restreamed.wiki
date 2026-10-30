@@ -14,12 +14,13 @@ python3 tools/patch_client.py --profile list
 ```
 
 `client` is the DRM identity cave, needed by a copy that logs in; `home-model` adds the cosmetics fix
-so the HOME player is dressed; `all-cosmetics` also lists the full wardrobe; `all-cosmetics-equip` adds
-the two selection caves (an out-of-range pick returns the game's error instead of faulting, and a
-selected item with no owned variations applies the entity the UI already holds); `host` is the
-listen-host set and its caves. The wardrobe still needs an entity per listed id: with the full list the
-client reports `getSingleton cannot get a null templateID` for ids it holds no entity for, in a handled
-dialog rather than a crash. `--add`/`--drop` compose variants, and `--verify` checks an existing output.
+so the HOME player is dressed; `play` adds the loading-screen fix so a joined client renders; 
+`all-cosmetics` adds the full cosmetic id set and the null-id guard, so every slot page opens and lists
+its items; `all-cosmetics-equip` adds the two selection caves (an out-of-range pick returns the game's
+error instead of faulting, and a selected item with no owned variations applies the entity the UI already
+holds). A completed selection applies the model but still reports the missing `__singleton__` entity in a
+handled dialog. `host` is the listen-host set and its caves. `--add`/`--drop` compose variants, and
+`--verify` checks an existing output.
 
 Both outputs were run: the `host` build boots into `WaitingForPlayers`, and the `client` build passes
 the launcher check (`Using DRM: FakeID(restrea1)`) and reaches `LoggedIn`. `home-model` was run too:
@@ -199,7 +200,7 @@ thread; calling it at 15 s or 60 s does not help.
 | W2 | list every cosmetic id instead of the owned subset | `0x140A84A47` | `0xA83E47` | `E8 E4 6F 03 00` | `E8 D4 FE FF FF` | **applied** (`all-cosmetics`) |
 | W3 | out-of-range clothing pick returns the game's "nothing changed" Result | `0x1405F7C1A` | `0x5F701A` | `48 8B C3 EB 0B` | `E9 FC 0E 4C 03` | **applied** (`all-cosmetics-equip`) |
 | W4 | a selected item with no owned variations applies the entity the UI holds | `0x1405F7CE9` | `0x5F70E9` | `41 83 7C 24 08 00` | `E9 46 0E 4C 03 90` | **applied** (`all-cosmetics-equip`) |
-| W5 | an empty cosmetic id takes the no-template path instead of `getSingleton` | `0x1405FD47E` | `0x5FC87E` | `4C 8D 4D 58 4C 8D 44 24 40` | `E9 05 73 9B 03 90 90 90 90` | **applied** (`all-cosmetics-equip`) |
+| W5 | an empty cosmetic id takes the no-template path instead of `getSingleton` | `0x1405FD47E` | `0x5FC87E` | `4C 8D 4D 58 4C 8D 44 24 40` | `E9 05 73 9B 03 90 90 90 90` | **applied** (`all-cosmetics`, `all-cosmetics-equip`) |
 
 W3/W4 share the 69-byte `.rdata` hole `0x143AB8B1B..0x143AB8B60` (67 bytes used), which the profile maps
 executable. The click handler bounds-checks the clothing index and then fetches the item without

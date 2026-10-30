@@ -46,16 +46,16 @@ dresses the `head` component and the per-slot sync immediately clears it (`SetSk
 
 The wardrobe list is `awardable ∪ inventory-owned`: 19 awardable ids (all already owned) and 48
 inventory entries, out of 240 cosmetic ids in the asset. `all-cosmetics` swaps the inventory getter
-(file `0xA83E47`) so the list and the owned flag see all 240.
+(file `0xA83E47`) so the list and the owned flag see all 240, and includes the null-id guard so the slot
+pages open.
 
 Selecting an item used to crash: the click handler checks the clothing index against the list length
 and then fetches the item without re-checking, so a stale or out-of-range index null-dereferences at
 `+0x58`. `all-cosmetics-equip` installs two caves — the pick returns the game's own "nothing changed"
 Result instead of faulting, and a listed item applies the entity the UI already holds.
 
-The caves stop the crash, not the data gap. Opening CHARACTER -> TORSO on the unpatched client, or on
-`all-cosmetics` without the guard, produced a handled `getSingleton cannot get a null templateID`
-dialog. The empty id belongs to an unequipped slot that the preview apply visits without a non-empty
+The caves stop the crash, not the data gap. Opening CHARACTER -> TORSO on the unpatched client, or on a
+build without the guard, produced a handled `getSingleton cannot get a null templateID` dialog. The empty id belongs to an unequipped slot that the preview apply visits without a non-empty
 check; the `cosmetic_nullid` cave routes it to the game's own no-template path. With it the page opens
 and lists its items.
 
