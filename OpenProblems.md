@@ -51,7 +51,7 @@ than the remaining gap justifies.
 
 **Next step.** None until the client stall is resolved; a dedicated server is closed.
 
-## 6. Equipping a non-default cosmetic fails
+## 5. Equipping a non-default cosmetic fails
 
 **State.** The wardrobe lists all 240 cosmetic ids (`all-cosmetics`), the HOME model is dressed with the
 defaults, but choosing an item that is not in the inventory stops at `Trying to equip unowned item`
