@@ -46,8 +46,12 @@ dresses the `head` component and the per-slot sync immediately clears it (`SetSk
 
 The wardrobe list is `awardable ∪ inventory-owned`: 19 awardable ids (all already owned) and 48
 inventory entries, out of 240 cosmetic ids in the asset. `all-cosmetics` swaps the inventory getter
-(file `0xA83E47`) so the list and the owned flag see all 240. Equipping a non-default item still hits
-`Trying to equip unowned item`, because the equip path checks membership separately.
+(file `0xA83E47`) so the list and the owned flag see all 240.
+
+Selecting an item used to crash: the click handler checks the clothing index against the list length
+and then fetches the item without re-checking, so a stale or out-of-range index null-dereferences at
+`+0x58`. `all-cosmetics-equip` installs two caves — the pick returns the game's own "nothing changed"
+Result instead of faulting, and a listed item applies the entity the UI already holds.
 
 | domain | values |
 |---|---|

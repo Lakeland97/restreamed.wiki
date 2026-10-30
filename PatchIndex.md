@@ -14,8 +14,9 @@ python3 tools/patch_client.py --profile list
 ```
 
 `client` is the DRM identity cave, needed by a copy that logs in; `home-model` adds the cosmetics fix
-so the HOME player is dressed; `all-cosmetics` also lists the full wardrobe (one call swap makes the
-list and owned flag see all 240 ids); `host` is the listen-host set and its caves. `--add`/`--drop` compose variants, and `--verify` checks an existing output.
+so the HOME player is dressed; `all-cosmetics` also lists the full wardrobe; `all-cosmetics-equip` adds
+the two selection caves (out-of-range picks return the game's error instead of faulting, and a listed
+item equips the entity the UI already holds); `host` is the listen-host set and its caves. `--add`/`--drop` compose variants, and `--verify` checks an existing output.
 
 Both outputs were run: the `host` build boots into `WaitingForPlayers`, and the `client` build passes
 the launcher check (`Using DRM: FakeID(restrea1)`) and reaches `LoggedIn`. `home-model` was run too:
