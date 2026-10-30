@@ -23,8 +23,15 @@ item through the container and fails. Create-on-miss in `FUN_141084C80` only cha
 **Evidence.** `runtime/live/w5_torso.png` (open page), `w5_select.png` (model applied, entity error),
 `w6_select.png` (create-on-miss variant), `runtime/COSMETIC_ENTITY.md`.
 
-**Next step.** Resolve the `__singleton__` reference before the container lookup, or supply the entity
-that reference names; item-template creation alone cannot satisfy it.
+**Tried.** `__singleton__` is the instanceID `getSingleton` gives the cached entity, and the apply stores
+it in the slot→id map; the re-resolve then asks the container for that literal. Two patched variants —
+give the singleton the template id as its instanceID, or make the three consumers read the templateID,
+each with a corrected create-on-miss on a container miss — exit the client silently when the slot page
+opens, with no fatal line. The guard-only build survives the same sequence, so the branch is parked
+until a fault address is captured on a consume-only and a create-only build.
+
+**Next step.** Capture that fault, then decide between the singleton identity, the three consumers, and
+the container entry. Item-template creation alone cannot satisfy the reference.
 
 ## 2. The host has no appserver session
 
