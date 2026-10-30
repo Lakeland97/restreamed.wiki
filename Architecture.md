@@ -1,9 +1,6 @@
 # Architecture
 
-The client is one process. There is no separate game server in the shipped build, so every
-"server" in this project is either a Python process on the host (`mock_appserver.py`) or a second
-instance of the same executable running as a listen host. This page describes the four layers the
-work touches, and the seam where each was found.
+Layer map, thread model, remoting mounts and local process arrangement of the shipped client.
 
 ```
 Streamline.exe (UE 4.11.2, x64, monolithic, image base 0x140000000)
@@ -17,56 +14,41 @@ Streamline.exe (UE 4.11.2, x64, monolithic, image base 0x140000000)
 └── HTTP remoting            haxe.remoting over libcurl to {AppServerURL}/remoting*  [Protocol](Protocol)
 ```
 
-## 1. The binary
+## Image
 
-| Property | Value | Source |
-|---|---|---|
-| Image | PE32+ x64, base `0x140000000`, 66 MB exe | PE headers |
-| Engine | UE **4.11.2** (`Engine/Build/Build.version`) | install tree |
-| Content | `hns-WindowsNoEditor.pak`, 5.2 GiB, UE4 v3, uncompressed, unencrypted | `tools/pakdump.py` |
-| Build tag | `HNS-release.2.7.31` (`Generated/hns-ver-cooked.txt`, log line `HNS Version `) | exe + log |
-| Steam | appid 252850, depot 252852, buildid 1705176, last touched 2017-03-20 | Steam console |
-| `.text` | VMA `0x140001000`, raw `0x400` → `file = VA − 0xC00` | section table at file `0x298` |
-| `.rdata` | VMA `0x142CC3000`, raw `0x2CC2200` → `file = VA − 0xE00` | section table, header at `0x2C0` |
+| Property | Value |
+|---|---|
+| Image | PE32+ x64, base `0x140000000`, 66 MB |
+| SHA-256 | `5b548cd1b6b0c803b043db467df8c8a4c03b3022a2edece97c07f782396c9a422` |
+| Engine | UE 4.11.2 (`Engine/Build/Build.version`) |
+| Content | `hns-WindowsNoEditor.pak`, 5.2 GiB, UE4 v3, uncompressed, unencrypted |
+| Build tag | `HNS-release.2.7.31` (`Generated/hns-ver-cooked.txt`, log `HNS Version `) |
+| `.text` | VMA `0x140001000`, raw `0x400` → `file = VA − 0xC00` |
+| `.rdata` | VMA `0x142CC3000`, raw `0x2CC2200` → `file = VA − 0xE00` |
 
-The two deltas differ by `0x200`. Mapping must be section-aware: using the `.text` delta on an
-`.rdata` string silently produces a wrong address.
+The two deltas differ by `0x200`; mapping is section-aware. The depot holds one binary: no
+`StreamlineServer.exe`, no `-server` switch, no `GIsServer` boot path reaching gameplay
+([RuledOut](RuledOut#dedicated-server)). The client's DRM path requires an executable identity; the patch injects a `FakeID` cave and recomputes the PE checksum ([Login](Login#drm)).
 
-The executable is a single image with no server target. The Steam depot contains one binary; there
-is no `StreamlineServer.exe`, no `-server` switch and no `GIsServer` boot path that reaches gameplay
-(see [RuledOut](RuledOut#dedicated-server)).
+## hxcpp layer
 
-The client's DRM path needs the executable it starts to carry an identity. The patch injects a
-`FakeID` cave and recomputes the PE checksum; the check itself is file-blind
-([Login](Login#drm)).
+Game logic: Haxe compiled ahead of time to C++.
 
-## 2. hxcpp layer
+- Class names are `.rdata` literals: `model.entity.ModelEntity`,
+  `model.component.player.AccountComponent`, `sl.config.SLLocalPlayer`,
+  `appserver.remoting.DataStoreUpdateResponse`. A class descriptor carries its name; the adjacent
+  hxcpp name table lists the class's field and method names in declaration order.
+- Trace lines carry compiled-in `fileName`/`methodName`/`lineNumber` records
+  (`GamePhaseManager.hx:181`, `LoginGameMode.hx:403`, `MatchOverPhase.hx:69`). A failed parse names
+  the Haxe file and line that threw.
+- `Dynamic` is 16 bytes (value + type); a class instance stores fields positionally after the
+  vtable. `ModelEntity`'s name is an inline `hx::String` at `+0x10/+0x18` (`{int length; char* ptr}`
+  in two 8-byte words). Anonymous objects (`o…g`) are hash-laid-out, so positional reads cannot see
+  their fields ([Protocol](Protocol#result-and-dsur)).
+- `model.Result` is a class, not an enum tag alone; offsets and consumer side in
+  [Protocol](Protocol#result-and-dsur).
 
-Game logic is Haxe compiled ahead of time to C++ by hxcpp. Consequences that shape all analysis:
-
-- **Class names are literals.** `model.entity.ModelEntity`, `model.component.player.AccountComponent`,
-  `sl.config.SLLocalPlayer`, `appserver.remoting.DataStoreUpdateResponse` all exist as `.rdata`
-  strings. A class descriptor carries its name, and the hxcpp *name table* next to it lists the
-  class's field and method names in declaration order. That is how field lists in
-  [Entities](Entities) were recovered without symbols.
-- **Trace lines carry source locations.** `GamePhaseManager.hx:181`, `LoginGameMode.hx:403`,
-  `MatchOverPhase.hx:69` are compiled-in `fileName`/`methodName`/`lineNumber` records. Client error
-  text is therefore a precise oracle: a failed parse names the Haxe file and line that threw.
-- **Objects have fixed offsets.** `Dynamic` is 16 bytes (value + type); a class instance stores
-  fields positionally after the vtable. `ModelEntity`'s name sits at `+0x10/+0x18` as an inline
-  `hx::String` (`{int length; char* ptr}` in two 8-byte words). Anonymous objects (`o…g` on the
-  wire) are **hash-laid-out**, so a positional read cannot see their fields — this is why every
-  branch-B entity has to be a declared class instance ([Protocol](Protocol#why-the-element-must-be-a-class)).
-- **`Result` is a class, not an enum tag alone.** `model.Result` stores `Error = 0`, `Success = 1`
-  at `+0x1c`; `FUN_1408ebde0` (Error) writes an 8-byte store at `+0x18` that clears `+0x1c`, and
-  `FUN_1408ebf00` (Success) sets `+0x1c = 1` explicitly. **[OBS]** Read from those two
-  constructors; the two are easy to invert, and [Protocol](Protocol#result-and-dsur) pins the
-  consumer side.
-- **The GC is a participant registry, not a tracing stop.** Every thread that enters the Haxe bridge
-  is registered permanently and must reach an hxcpp checkpoint to acknowledge a collection. That
-  design is the freeze documented in [GC](GC).
-
-## 3. Remoting layer
+## Remoting mounts
 
 `AppServerManager.initialize` (`FUN_14056e100`) builds up to three HTTP clients from the
 `doHandshake` reply:
@@ -74,75 +56,39 @@ Game logic is Haxe compiled ahead of time to C++ by hxcpp. Consequences that sha
 | Mount | Connection name | Auth | Used for |
 |---|---|---|---|
 | `/remoting` | `appserver` | none | `doHandshake`, `postTrackingInfo`, `startSession`, `getOpenServer`, `processUrl`, … |
-| `/remoting-pvt` | `appserver-pvt` | `X-HNS-Auth: Shared-256: <hmac>` | server-side ops (`getCurrentIP`, `getServerOptions`, `loadPlayerFromSession`, …) |
+| `/remoting-pvt` | `appserver-pvt` | `X-HNS-Auth` HMAC | `getCurrentIP`, `getServerOptions`, `loadPlayerFromSession`, … |
 | `/remoting-config` | `appserver-config` | none | `getConfig` |
 
-The private client exists only when `HNS_SHARED_KEY` is set in the environment — a single `getenv`
-in `FUN_14056e100` — and `initialize` creates the private proxy `manager+0x28` only inside
-`if (param_3)`, where `param_3` is `netmode == dedicated`. A listen host therefore has **no private
-proxy**, which is why a private-plane RPC from the host dereferences null instead of sending a
-request ([ListenHost](ListenHost#the-matchover-fatal)).
+The private client exists only with `HNS_SHARED_KEY` in the environment (one `getenv` in
+`FUN_14056e100`); `initialize` creates the private proxy `manager+0x28` only inside `if (param_3)`,
+where `param_3` is `netmode == dedicated`. A listen host has no private proxy, so a private-plane RPC
+from the host dereferences null ([ListenHost](ListenHost#the-matchover-fatal)).
 
-Transport details are in [Protocol](Protocol#transport). The mock answers an unimplemented op with a
-generic `Result.Success(empty DataStoreUpdateResponse)` rather than an error, so an unknown op
-degrades to "client continues and uses defaults".
+An unimplemented op answered with `Result.Success(empty DataStoreUpdateResponse)` leaves the client
+running on defaults; wire shapes are in [Protocol](Protocol).
 
-## 4. Data store and entities
+## Data store
 
-`model.db.SessionDataStore` is a **named blob store**, not an ORM:
+`model.db.SessionDataStore` is a named blob store over `m_cache` (a `StringMap`), not an ORM.
 
-- API: `getBlob`, `hasBlob`, `createBlob`, `setBlob`, `listenForChanges`, over `m_cache`
-  (a `StringMap`). Names come from the hxcpp name table beside the `SessionDataStore` literal.
-- A lookup miss produces `<key> not in the datastore` (`FUN_140c10400`; the message is the key
-  concatenated with a literal that carries a leading space).
-- Blobs are created by the **branch-B entity push** (`updatedEntities` + `entityTypeInfo`), not by
-  any local factory. `createBlob`/`setBlob` only store caller objects and reject duplicates/nulls.
+- API: `getBlob`, `hasBlob`, `createBlob`, `setBlob`, `listenForChanges`; names from the hxcpp name
+  table beside the `SessionDataStore` literal.
+- A lookup miss produces `<key> not in the datastore` (`FUN_140c10400`; the literal carries a leading
+  space).
+- Blobs are created by the branch-B entity push (`updatedEntities` + `entityTypeInfo`), not by a
+  local factory. `createBlob`/`setBlob` only store caller objects and reject duplicates and nulls.
 - `LocalSessionService` holds the session context at `service+0x10` (`createContext`
-  `FUN_140d36830`, nine fields), and `getPlayer` resolves `getLoadedPlayerByIID(playerIID)`.
+  `FUN_140d36830`, nine fields); `getPlayer` resolves `getLoadedPlayerByIID(playerIID)`.
 
-The entity model above it is `model.entity.ModelEntity` plus components and templates; see
-[Entities](Entities).
+## Threads
 
-## 5. Netcode
-
-The game uses stock UE 4.11 replication over `UNetDriver`. Facts that matter:
-
-- The host is a **listen server** (`NM_ListenServer`), which the HNS `StartPlay` gate rejects by
-  design — the shipped product only ever ran dedicated. One 2-byte branch makes it accept.
-- `GamePhaseManager` replicates exactly two properties: `m_replicationPacket` and
-  `m_remainingTimeRep`. Everything else the client displays about a match is either local or comes
-  from those packets. `SLLocalPlayer.gameSessionID` (`+0x78`) has **no** replication declaration and
-  no writer, so `Game Session ID is null` is a diagnostic line, not a gate.
-- Travel is UE's own: `UWorld::ClientTravel` reaches `FUN_14148FA60(pc, const FString&, ETravelType,
-  bool bSeamless, const FGuid&)`. The Haxe wrapper is `FUN_140bb97b0`.
-- `IpNetDriver` replaces the Steam driver in both processes (`-NOSTEAM` leaves no Steam socket
-  backend); the port is 7777.
-- A map load can exceed the 60 s default, so both processes are configured with
-  `ConnectionTimeout=600` / `InitialConnectTimeout=600` in `IpNetDriver` **and**
-  `Engine.NetDriver`.
+One process. Hxcpp bridge threads register with the Immix allocator on first entry and remain
+registered until exit; a collection waits for each to reach an hxcpp checkpoint, which is the stall
+in [GC](GC). The remoting layer runs its HTTP clients inside the same process, one per mount. Netplay
+uses stock UE 4.11 `UNetDriver`; `IpNetDriver` replaces the Steam driver under `-NOSTEAM` and binds
+UDP 7777.
 
 ## Local arrangement
 
 Two processes on one machine: the listen host (`Streamline.exe`, listen 7777) and the joining client
-(`ClientTravel 127.0.0.1:7777`), with `mock_appserver.py` serving the HTTP side. Nothing in that
-arrangement is required by the protocol; it is how the observations in this wiki were collected.
-
-## Where the seam is
-
-Two independent problems remain, and they are in different layers:
-
-1. **Frame cost** — the hxcpp Immix collector, not the network or the game logic. A joined client
-   stalls unless a collection's stop-the-world wait is long enough for a thread to reach its
-   checkpoint; the allocator runs two collections per failed allocation. A bounded 3000 ms wait
-   gets through, at a very low frame rate. [GC](GC)
-2. **Match start** — a phase predicate (`checkAllPlayersLoaded`) that is vacuous on an empty player
-   array, behind four other gates, one of which is a PIE-only test. [ListenHost](ListenHost#phase-lifecycle)
-
-Everything else on the join path — version handshake, token gate, PlayerState cast, map load,
-replication of the phase packet — has been observed working at least once.
-
-## Evidence
-
-Facts on this page come from the shipped image at the addresses above, from the client's own trace
-lines, or from the published tools `tools/haxe_ser.py`, `tools/hxinflate.py` and
-`mock_appserver.py`.
+(`ClientTravel 127.0.0.1:7777`), with `mock_appserver.py` serving the HTTP side.

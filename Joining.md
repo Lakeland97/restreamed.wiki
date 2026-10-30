@@ -1,63 +1,38 @@
 # Joining
 
-A second client joins a local listen host through UE's own travel path. The Haxe `connectToServer`
-wrapper is only reachable from UI this build no longer exposes, so the working method is a
-**native `ClientTravel` call** made from inside the process. This page records the ABI, the URL, the
-timeouts, and what the logs look like when it works.
+Second client to a local listen host: `ClientTravel` ABI, the working URL, net timeouts, pre-login checks, joined-match logs.
 
 ## Two ways in
 
 | path | caller | state |
 |---|---|---|
-| Haxe `connectToServer` | quickmatch (`startQuickMatch`), join link (`UJoinGame`) | needs a UI entry or a `-RunURL=`; the quickmatch UI is unreachable ([Matchmaking](Matchmaking#why-the-play-button-is-not-enough)) |
-| native `ClientTravel` | in-process call issued on the game thread | works |
+| Haxe `connectToServer` | quickmatch (`startQuickMatch`), join link (`UJoinGame`) | needs a UI entry or `-RunURL=`; the quickmatch UI is unreachable ([Matchmaking](Matchmaking#why-the-play-button-is-not-enough)) |
+| native `ClientTravel` | in-process call on the game thread | works |
 
-The Haxe path builds `host:port?IsHost=false?TrackingSessionID=…?Source=…?PlayerSessionID=…
-?Version=…` and calls `FUN_140bb97b0` (the `ClientTravel` wrapper). A hand-built URL that omits the
-options is accepted by the engine but fails the HNS pre-login checks unless the missing fields are
-supplied another way; the working recipe passes only `?Version=` and relies on the host's
-`serverEnvironment=local` plus the host patch set
-([ListenHost](ListenHost#the-working-host-patch-set)).
+The Haxe path builds `host:port?IsHost=false?TrackingSessionID=…?Source=…?PlayerSessionID=…?Version=…` and calls `FUN_140bb97b0` (the `ClientTravel` wrapper). Hand-built URLs are accepted by the engine and fail pre-login unless the fields arrive another way; the working call passes `?Version=` only and relies on the host's `serverEnvironment=local` and patch set ([ListenHost](ListenHost#the-working-host-patch-set)).
 
 ## Native travel ABI
-
-Resolved statically, then confirmed in process:
 
 ```
 FUN_14148FA60(pc, const FString& URL, ETravelType, bool bSeamless, const FGuid&)
 ```
 
-- It reads `Num` at `URL+8`, copies `Num*2` bytes, builds a `{FString, type, seamless, FGuid}` block,
-  and dispatches through `[pc->vtable + 0x1A8]` after `FindFunctionChecked(pc->Class,
-  DAT_143C167C8)`.
-- `FString` is 16 bytes: `{TCHAR* Data; int32 Num; int32 Max}`. **`Num` must include the terminating
-  NUL.** With `Num = len` the client sent `HNS-release.2.7.31<garbage>` and `PreLogin` failed with
-  `Result:Version`; with `Num = len+1`, `Max = len+1` the version matches. This one detail accounted
-  for the first failed joins.
+Reads `Num` at `URL+8`, copies `Num*2` bytes, builds `{FString, type, seamless, FGuid}`, dispatches `[pc->vtable + 0x1A8]` after `FindFunctionChecked(pc->Class, DAT_143C167C8)`.
 
-Getting a `PlayerController*` in process:
+`FString` = 16 bytes `{TCHAR* Data; int32 Num; int32 Max}`; `Num` includes the NUL. `Num = len` sends `HNS-release.2.7.31<garbage>` → `Result:Version`; `Num = Max = len+1` matches.
 
 | entry | identity | note |
 |---|---|---|
-| `FUN_1417CC620(world)` | `UWorld::GetFirstPlayerController` | reads the list at `world+0x1A8`, count `world+0x1B0`; `TWeakObjectPtr::Get` = `FUN_1413D0530` |
+| `FUN_1417CC620(world)` | `UWorld::GetFirstPlayerController` | list at `world+0x1A8`, count `world+0x1B0`; `TWeakObjectPtr::Get` = `FUN_1413D0530` |
 | `FUN_1416FA590(ctx, idx)` | `UGameplayStatics::GetPlayerController` | resolves the world through `GEngine` (`0x143C2BAA0`), so a `UWorld*` is also accepted |
-| `FUN_1408C8740` | Haxe `GetFirstPlayerController` binding | calls `FUN_1417CC620`, **not** `FUN_1416FA590` |
+| `FUN_1408C8740` | Haxe `GetFirstPlayerController` binding | calls `FUN_1417CC620`, not `FUN_1416FA590` |
 
-Two ABI mistakes cost attempts:
+| entry | fact |
+|---|---|
+| `FUN_1415FF720` | UFunction thunk, not `ExecuteConsoleCommand`: reads an `FFrame` at `RDX` (`Node +0x18`, `Code +0x20`, `Locals +0x80`), steps parameters with `FUN_1413DFB10`; called as `(world, &FString, pc)` it faults at `0x3e90000037a` |
+| `FUN_141A49C20(ctx, const FString* Cmd, pc\|NULL)` | console entry: dispatches through `[vtable+0xB28]`, frees output with `GMalloc` (`DAT_143BD8FA8`); UFunction name behind `DAT_143C167C8` [UNK] |
 
-- `FUN_1415FF720` is a **UFunction thunk**, not `ExecuteConsoleCommand`. It reads an `FFrame` at
-  `RDX` (`Node +0x18`, `Code +0x20`, `Locals +0x80`) and steps parameters with `FUN_1413DFB10`.
-  Calling it as `(world, &FString, pc)` put an `FString*` where an `FFrame*` belongs and faulted at
-  `0x3e90000037a`.
-- The callable console entry is `FUN_141A49C20(ctx, const FString* Cmd, pc|NULL)`, which dispatches
-  through `[vtable+0xB28]` and frees its output with `GMalloc` (`DAT_143BD8FA8`). Its UFunction name
-  behind `DAT_143C167C8` is still unknown.
-
-Threading: `IsInGameThread` occurs 0 times ASCII and UTF-16 in the image while `Assertion failed:`
-ships four times, so no assert guards these paths. Reads are safe off-thread; travel mutates engine
-state consumed by the game thread, so the call is made on the game thread from a one-shot
-`PeekMessageW` message hook (the ordering is inferred from what the call mutates; no engine check
-enforces it).
+`IsInGameThread` appears 0 times ASCII/UTF-16, `Assertion failed:` twice in UTF-16: no assert guards these paths. Reads are safe off-thread; travel mutates game-thread state, so the call runs on the game thread ([INF]).
 
 ## The working call
 
@@ -67,30 +42,19 @@ url = "127.0.0.1:7777?Version=HNS-release.2.7.31"
 # ClientTravel(pc, &fs, 0 /*TRAVEL_Absolute*/, False, &zero_guid)
 ```
 
-Observed result, two processes:
-
 ```
 host:   Login request: /Game/Maps/Entry?Version=HNS-release.2.7.31?Name=DevUser
         Join request: /Game/Maps/Entry?Version=HNS-release.2.7.31?Name=DevUser?SplitscreenCount=1
         Join succeeded: DevUser
         PC: SeekPlayerController_1, Owner: SeekPlayerController_1
         464 channels
-
-client: Welcomed by server (Level: /Game/Maps/GameCon/GameCon_PersistentLevel,
-                             Game: BP_TagGameMode_C)
-        GamePhaseManager Received phase: WaitingForPlayers
-        GamePhaseManager.BeginPlay() currentPhaseName: WaitingForPlayers
 ```
 
-The host's own player is `SeekPlayerController_1` because the boot login already created controller
-0; the joiner's is `SeekPlayerController_0`.
+The host player is `SeekPlayerController_1` (the boot login created controller 0); the joiner's is `SeekPlayerController_0`.
 
 ## Net timeouts
 
-Default UE 4.11 `ConnectionTimeout` / `InitialConnectTimeout` is 60 s. A map load can exceed that, so
-load produced client-side `Very long time between ticks` warnings up to 5.96 s and a host-side
-`UNetConnection::Tick: Connection TIMED OUT` at exactly 60.00 s; the first two-client run dropped
-there. Set both sections in both processes:
+UE 4.11 default `ConnectionTimeout` / `InitialConnectTimeout` is 60 s; a map load exceeds it. Observed: client `Very long time between ticks` up to 5.96 s, host `UNetConnection::Tick: Connection TIMED OUT` at 60.00 s. Both sections in both processes:
 
 ```
 [/Script/OnlineSubsystemUtils.IpNetDriver]
@@ -101,95 +65,62 @@ ConnectionTimeout=600
 InitialConnectTimeout=600
 ```
 
-With those, the join survived >2 minutes and the host logged `Join succeeded: DevUser` with no
-`TIMED OUT`.
-
-This is a performance problem, not a protocol one: the same run also showed a 6.5 s tick stall
-during map load. The 600 s values buy time; they do not make the client fast.
+Join survived >2 minutes with these values: `Join succeeded: DevUser`, no `TIMED OUT`. The values buy time; they do not reduce the per-frame cost ([GC](GC#cost)).
 
 ## Pre-login checks the joiner must pass
 
-In order, from `onPreLogin` and `onPlayerLogin`:
+`SLGameMode.onPreLogin` (`FUN_1407ba520`) returns `""` to accept, else a tag string.
 
-1. `Version` equality (`?Version=HNS-release.2.7.31`).
-2. `PlayerSessionID` non-empty, or `serverEnvironment == "local"` **and** not PIE — otherwise
-   `Result:AuthError: No game session ID was provided`.
-3. The controller's `PlayerState` must be an `SLPlayerState` (`"Invalid PlayerState for controller"`).
-4. Name dedupe: a name collision rewrites the new player to `"<name> (<n>)"`; a token collision
-   returns `"… is already in the match!"`.
-5. Variant bookkeeping: `NoHost` + host → `"Requesting host for a nohost server"`; a second host →
-   `"There is already a host on the server!"`; a non-host with no logged-in player →
-   `"The host has left"`.
-6. Token gate: `SLPlayerState+0x50/+0x58` non-empty, else
-   `Result:UnknownError: No token specified for controller`. The token becomes the
-   `loggedInPlayers` map key.
+| # | condition | tag / message |
+|---:|---|---|
+| 1 | `!IsPlayInEditor() && gameMode+8 == 0` | `PreLogin:Initializing` |
+| 2 | `dsm.isRestarting()` | `PreLogin:Restarting` |
+| 3 | `options.Version != buildVersion` | `Result:Version` + build mismatch |
+| 4 | empty `PlayerSessionID`, `serverEnvironment != "local"`, not PIE | `Result:AuthError` + "No game session ID was provided" |
+| 5a | `Hosted`, not host, no host player | `PreLogin:NoHost` + "No host is currently on the server." |
+| 5b | `Hosted`, party id mismatch | `PreLogin:NotInParty` |
+| 5c | `Hosted`, `IsHost=true`, host exists | `PreLogin:ExistingHost` + host name |
+| 5d | `Hosted`, players ≥ max (default 16) | `PreLogin:GameFull` |
+| 6a | `NoHost`, `IsHost=true` | `PreLogin:HostInNoHostGame` |
+| 6b | `NoHost`, no host player | `PreLogin:Initializing` + "Server is initializing" |
+| 6c | `NoHost`, started, no late join | `PreLogin:GameInProgress` |
 
-The working recipe supplies `?PlayerSessionID=` on both sides for the host/joiner pair and patches
-the pre-login "no session id" and "no host" branches (H7/H8). The host's `m_registered` must be
-truthy or the joiner is rejected at gate 1 with "Server is initializing" (H9).
+`""` is not admission: `FUN_1407b9c00` reads `?PlayerSessionID=`, logs GameLift `playerConnected`, and calls `onPlayerLogin`. Gate 5: `initializePlayerState` (`FUN_140d46e30`) copies `record+0xb8/+0xc0` into `SLPlayerState+0x50/+0x58`; empty → `FUN_140b7f0a0` `Result:UnknownError: No token specified for controller` (`0x142f2d880`). The token is the `loggedInPlayers` key (`FUN_140b837ca`); patching this gate registers both players under the empty key and the second login overwrites the first.
+
+After `onPreLogin`: `PlayerState` must be an `SLPlayerState` (`"Invalid PlayerState for controller"`); name collision → `"<name> (<n>)"`; token collision → `"… is already in the match!"`; `NoHost` + host → `"Requesting host for a nohost server"`; second host → `"There is already a host on the server!"`; non-host with no logged-in player → `"The host has left"`. `serverEnvironment == "local"` is the mock default and passes gate 4.
 
 ## What the joiner then does
 
 1. Loads `GameCon`, receives `Welcomed by server` and the phase packet.
-2. Logs `SLGameState.hx:405: Game Session ID is null` — a local Haxe field
-   (`sl.config.SLLocalPlayer+0x78`) with no replication and no writer. **Diagnostic only**; no
-   control flow depends on it ([ListenHost](ListenHost#phase-lifecycle)).
-3. Enters `GamePhaseManager.BeginPlay` and, on an unpatched client, **stops there
-   permanently**: no ticks, no 10 s Twitch checks, process alive, host connection held until the
-   600 s timeout ([GC](GC)).
-4. With the bounded-wait GC patch ([GC](GC)) it keeps running: `PC: SeekPlayerController_0` stays
-   valid and the phase stays `WaitingForPlayers`. Frames in that VM take seconds, so network ticks
-   arrive far apart.
+2. Logs `SLGameState.hx:405: Game Session ID is null` — a local Haxe field (`sl.config.SLLocalPlayer+0x78`) with no replication and no writer; diagnostic only.
+3. Unpatched: stops in `GamePhaseManager.BeginPlay` — no ticks, no 10 s Twitch checks, process alive, host connection held to the 600 s timeout ([GC](GC)).
+4. With the bounded-wait patch: keeps running, `PC: SeekPlayerController_0` valid, phase `WaitingForPlayers`.
 
-The freeze is not in the network layer or the map: a `-nullrhi` joiner reaches the same point and
-stops identically.
+## Failure modes
 
-## Failure modes seen
-
-| Symptom | Cause |
+| symptom | cause |
 |---|---|
-| `PreLogin` → `Result:Version`, client sent `HNS-release.2.7.31<garbage>` | `FString.Num = len` instead of `len+1` |
-| `Server is initializing` on the joiner | `m_registered` inverted flag at `0x1407ba713` (H9 missing) |
-| `No host is currently on the server.` | host `PlayerState+0x385` (`isHost`) not visible, or H8 missing |
-| `No token specified for controller` | no `?PlayerSessionID=` |
-| `Connection TIMED OUT` at 60 s | default net timeouts |
-| Client alive but frozen after `BeginPlay` | hxcpp GC stop-the-world wait; see [GC](GC) |
-| A launch appears to do nothing | a stale process still holds UDP 7777 |
-
-## Reproducing a clean cycle
-
-1. End every `Streamline*` process; confirm no UDP 7777 listener.
-2. Start the patched host with the listen ini; wait for the bind line in its own log.
-3. Start the client with the join ini; wait for HOME.
-4. Issue `ClientTravel` inside the client with `Num = len+1`.
-5. Watch the host log for `Join request` / `Join succeeded` and the client log for `Welcomed`.
-6. Stop at the first verdict; do not poll after a fixed sleep.
+| `PreLogin` → `Result:Version`, sent `HNS-release.2.7.31<garbage>` | `FString.Num = len` instead of `len+1` |
+| client alive but frozen after `BeginPlay` | hxcpp GC stop-the-world wait ([GC](GC)) |
+| launch appears to do nothing | a stale process still holds UDP 7777 |
 
 ## Verified joined match
 
-Host = the full host patch set through S2+M2 plus the ≥2-player predicate (W1,
-[ListenHost](ListenHost#waiting-for-a-second-player)); client = the bounded-wait GC patch at
-3000 ms. The travel call is issued on the game thread and the injector detaches after the call; an
-earlier variant that detached inside the message callback faulted.
-
-Host:
+Host = the patch set through S2+M2 plus W1 ([ListenHost](ListenHost#waiting-for-a-second-player)); client = the bounded-wait GC patch at 3000 ms.
 
 ```
 22:25:59 gotoPhase(WaitingForPlayers) / Starting match 9F314DFE40A568AC2A0592AA64F66EBD
 22:29:10 LogNet: Join succeeded: DevUser
 22:29:10 gotoPhase(StartingRound)
-22:29:16 gotoPhase(InRound)      22:29:16 gotoPhase(RoundEnding)
-22:29:21 gotoPhase(AfterRound)   22:29:31 gotoPhase(EnteringFlashSale)
-22:29:31 gotoPhase(flashSale)    22:29:31 gotoPhase(StartingRound)
-22:29:37 gotoPhase(InRound)      22:29:37 gotoPhase(RoundEnding)
+22:29:16 gotoPhase(InRound) / gotoPhase(RoundEnding)
+22:29:21 gotoPhase(AfterRound)
+22:29:31 gotoPhase(EnteringFlashSale) / gotoPhase(flashSale) / gotoPhase(StartingRound)
+22:29:37 gotoPhase(InRound) / gotoPhase(RoundEnding)
 22:29:42 gotoPhase(AfterRound)
 ```
 
-Client:
-
 ```
-22:29:03 LogNet: Welcomed by server (Level: /Game/Maps/GameCon/GameCon_PersistentLevel,
-         Game: /Game/Blueprints/Modes/BP_TagGameMode.BP_TagGameMode_C)
+22:29:03 LogNet: Welcomed by server (Level: /Game/Maps/GameCon/GameCon_PersistentLevel, Game: /Game/Blueprints/Modes/BP_TagGameMode.BP_TagGameMode_C)
 22:29:16 Received phase: InRound        Transition StartingRound -> InRound
 22:29:17 Received phase: RoundEnding
 22:29:21 Received phase: AfterRound
@@ -198,18 +129,13 @@ Client:
 22:29:43 Received phase: AfterRound
 ```
 
-The client connection line names `SeekPlayerController_0`, so the joiner has a player controller.
-No `Fatal` occurs on either side. Network ticks on the client arrive 6–7 s apart in that VM, but
-phase messages still arrive.
-
-First host error of the joined state, once per round transition:
+The client connection line names `SeekPlayerController_0`; no `Fatal` on either side. First host error per round transition:
 
 ```
 DedicatedServerManager.hx:938: Player Player () was not on the contestants list!
 DedicatedServerManager.hx:938: Player DevUser () was not on the contestants list!
 ```
 
-The identity cave C4/C5 removes this; see [PatchIndex](PatchIndex#contestants--scoring) and
-[ListenHost](ListenHost#the-working-host-patch-set).
+C4/C5 remove this ([PatchIndex](PatchIndex#contestants--scoring)).
 
 Related: [ListenHost](ListenHost) · [GC](GC) · [Matchmaking](Matchmaking) · [OpenProblems](OpenProblems)
