@@ -41,6 +41,9 @@ The build needs an import library for `d3dcompiler_47.dll`; the UCRT API-set DLL
 
 ## Limits
 
-- The host panel is a placeholder: hosting needs the world-travel helper `FUN_1403a3050`;
-  `ClientTravel` with a map name returns to the menu.
+- The host panel is a placeholder. Hosting cannot use `ClientTravel` (a map name returns to the
+  menu). The engine path is `UWorld::ServerTravel` at vtable slot 63 (`+0x1F8`, `0x1417D6A70`); the
+  Haxe wrapper `FUN_1403a3050(UWorld*, uintptr_t hxString, bool, bool)` decodes the string handle
+  (even -> `*(handle+0x18)` is an `FString`; odd -> `handle-1` inline) and calls it. The world handle
+  and the correct argument form are still being wired.
 - Rows are fetched every 10 seconds while the panel is open; there is no latency measurement yet.
