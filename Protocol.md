@@ -55,7 +55,8 @@ Some ops take `n` + `Result.Success` around an empty anonymous object (`og`):
 |---|---|---|
 | `giveEndOfMatchRewards` | `provider` (`model.component.player.AccountProvider` enum), `accountID` (String), `score` (Int) | `hxrnwY12:model.ResultY7:Success:1og` |
 
-Observed on `/remoting/appserver/` with `score = 0`.
+Declared on the private proxy (`XIAppServerPrivate.giveEndOfMatchRewards`); observed on the
+`/remoting/appserver/` mount with `score = 0` because a redirect patch routes it there.
 
 ## Result and DSUR
 
