@@ -153,7 +153,10 @@ log then shows `Response: Success(UJoinGame({ gameSession => , host => 127.0.0.1
 client-1, port => 7777, party => }))` and `Browse: 127.0.0.1//Game/Maps/Entry?IsHost=false…`, with no
 fatal. The `R6`-as-`"port"` string-table bug was also fixed (the mock built the action before the
 `Result` prefix, so its table order diverged from the wire); the empty `gameSession` in that line is the
-proof. The remaining requirement is a listen host at the returned address.
+proof. The remaining requirement is a listen host at the returned address. The browse line it produces is
+`127.0.0.1//Game/Maps/Entry?IsHost=false…` — it names the client's current map (`Entry`), so the
+URL-initiated join also depends on the listen host accepting or redirecting that map request; that leg
+has not been observed end to end.
 
 
 ## Hosted / NoHost / Solo variants
