@@ -37,6 +37,21 @@ fresh profile the WELCOME modal is the working entry, and its buttons travel wit
 ([RuledOut](RuledOut#corrections)); the working entry is an in-process native
 call ([Joining](Joining#native-travel-abi)).
 
+## NEW MATCH does not contact the backend
+
+`hn_host` → `onHost` (`0x140630E50`) runs two local predicates — the role list containing
+`broadcaster`, and `SLGameInstance+0x138` identity — and then either creates the onboarding widget or
+navigates to the map picker. No `createParty`, `getRegions`, `hostHasJoined`, `getOpenServer`,
+`ServerTravel` or `connectToServer` call appears in it.
+
+The Streamote sign-in page that appears on a profile without the role is a widget whose browser leg
+never returns, so the modal waits indefinitely by design: no request, no error. Supplying
+`roles: ["broadcaster"]` in the session data skips it and lands on the map picker.
+
+Hosting itself is a boot URL (`GameDefaultMap` plus `LocalMapOptions=?game=Tag?listen?IsHost=true`);
+the Haxe `connectToServer` builder cannot emit `?listen`, and `switchServerMap` appends only
+`?game=`/`?variant=`.
+
 ## processUrl
 
 Request: **two** arguments — the client `hns-ver` string (from the `hns-ver` command-line token, the
