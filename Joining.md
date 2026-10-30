@@ -140,6 +140,19 @@ C4/C5 remove this ([PatchIndex](PatchIndex#contestants--scoring)).
 
 Related: [ListenHost](ListenHost) · [GC](GC) · [Matchmaking](Matchmaking) · [OpenProblems](OpenProblems)
 
+## Leaving the loading screen
+
+A native-travel join never arms the client's map-loaded flag (`s_mapLoaded`), so the per-frame tick never
+calls `closeLoadingScreen` and the `LOADING...` widget stays on screen forever while the match runs
+behind it. `openLocalLoadingScreen` (`FUN_1407DA780`) is the only creator, and the flag has one native
+consumer (the tick gate), so the client build returns from the opener instead: file `0x7D9B80`,
+`40` -> `C3`, the `no_loading_screen` site in the `play` profile. The joined client then renders the live
+match — round timer, scoreboard, HUD — with no fatal and no overlay.
+
+Calling `closeLoadingScreen` directly crashes the render thread (`RenderingThread.cpp:682`), as does
+arming the latch from the phase-receive function. The overlay's `ArmMapLoaded` arms it from the render
+thread and also works; it is the fallback for an unpatched client.
+
 ## After the match
 
 The client follows the host out of a match. Host and client log the same sequence:
