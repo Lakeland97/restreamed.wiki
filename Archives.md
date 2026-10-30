@@ -44,6 +44,11 @@ The HOME character is dressed by the patch set's `home-model` profile. Without i
 dresses the `head` component and the per-slot sync immediately clears it (`SetSkeletalMesh(null)` at
 `0x1405E7BBF`), leaving 32 `No SkeletalMesh` warnings and no body.
 
+The wardrobe list is `awardable ∪ inventory-owned`: 19 awardable ids (all already owned) and 48
+inventory entries, out of 240 cosmetic ids in the asset. `all-cosmetics` swaps the inventory getter
+(file `0xA83E47`) so the list and the owned flag see all 240. Equipping a non-default item still hits
+`Trying to equip unowned item`, because the equip path checks membership separately.
+
 | domain | values |
 |---|---|
 | slots | `CosmeticSlot`, constructor order at `.rdata 0x3AF03A0`: None, Face, Hair, Hat, HatHair, Beard, Eyewear, Torso, Legs, Hands, Feet, Weapon, Boost, Taunt, AnimatedHat. Slot index 1 (Face) is the component tagged `head` |
