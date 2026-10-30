@@ -4,19 +4,19 @@ Ranked by what blocks a playable two-client match. Each entry gives state, evide
 
 ## 1. The wardrobe cannot open a slot for a cosmetic the client holds no entity for
 
-**State.** A client on `all-cosmetics-equip` reaches CHARACTER and opens a slot (TORSO). Instead of a
-list it gets a handled error dialog: `Result:UnknownError: getSingleton cannot get a null templateID`.
-The client keeps running — the selection caves replaced the old crash — but the page cannot list or
-equip an id whose entity is absent. The player holds 48 starting items plus 19 awardables; the other
-cosmetic ids exist only as ids.
+**State.** Opening CHARACTER and then a slot (TORSO) gives a handled error dialog:
+`Result:UnknownError: getSingleton cannot get a null templateID`. The client keeps running. The same
+failure occurs on the unpatched `client` build and on a slot whose item is equipped, so it is not
+caused by `cosmetics_all` or by the selection caves: the slot page resolves each item to a template and
+entity, and this server supplies neither for the wardrobe.
 
 **Evidence.** `MenuBase.hx:318` warning in the client log at the moment TORSO is opened, with the error
 dialog on screen and the client alive; `runtime/COSMETIC_ENTITY.md`.
 
-**Cause.** `cosmetics_all` (file `0xA83E47`) makes the list return every cosmetic id. The slot page then
-resolves each id to an item entity and its template; an id with no entity has a null `templateID`, and
-the page fails. This is a data problem, not a bounds problem: an out-of-range pick is already handled by
-`equip_oob_hook`, and an owned-but-variationless pick by `equip_own_hook`.
+**Cause.** The page calls `getSingleton` with an item's `templateID`; the value is null because the item
+entity/template was never supplied to this client. `cosmetics_all` (file `0xA83E47`) widens the listed
+set but is not the cause. This is a data problem, not a bounds problem: an out-of-range pick is already
+handled by `equip_oob_hook`, and an owned-but-variationless pick by `equip_own_hook`.
 
 **Next step.** Create the entity on a container miss (`templateID` = the id) in the lookup chain
 `FUN_140a85030 -> FUN_140abb820 -> FUN_141084c80`, or push entity instances for every cosmetic id from
