@@ -12,11 +12,11 @@ local host and joining client.
 | DRM / launcher identity | Yes | Injected `FakeID(restrea1)` cave; client logs `Using DRM: FakeID(restrea1)` | [Login](Login) |
 | Login, session, entity | Yes | `Handshaking → … → LoggedIn`; branch-B `startSession` carries the `ZVER3` type cache and a 7-value `ModelEntity` | [Login](Login) |
 | HOME menu | Yes | per-session player name, PLAY, STREAM SETUP, INVENTORY; the tutorial popup is suppressed by the played flag | [Login](Login) |
-| HOME player model | Yes | dressed with the default cosmetic set (`home-model` profile); the wardrobe lists all 240 ids, but equipping a non-default item still fails the ownership check | [Archives](Archives) |
+| HOME player model | Yes | dressed with the default cosmetic set (`home-model` profile). The wardrobe slot pages open to a handled `getSingleton cannot get a null templateID` because the server supplies no item templates, so selecting a non-default item is not available yet | [Archives](Archives) |
 | Practice, challenge, tutorial | Yes | Local `ClientTravel ?variant=solo` from the WELCOME panel; the tutorial is one-shot until its played flag is reset | [Offline](Offline) |
 | Matchmaking replies | Partial | `getOpenServer` returns a typed `OSServer`; a server-sent join URL crashes the client after delivery, so joins use native travel | [Matchmaking](Matchmaking) |
 | Listen server | Yes | Binds UDP 7777 on `GameCon` and holds `WaitingForPlayers` until a second player exists | [ListenHost](ListenHost) |
-| Second client joins | Yes | `Join succeeded: DevUser`, `Welcomed … BP_TagGameMode_C`; both peers get a pawn | [Joining](Joining) |
+| Second client joins | Yes | `Join succeeded`, `Welcomed … BP_TagGameMode_C`, both peers get a pawn; the `play` profile removes the loading widget so the client renders the live match (Tag intro, HUD, timer) with no overlay | [Joining](Joining#leaving-the-loading-screen) |
 | Round phases | Yes | `WaitingForPlayers → StartingRound → InRound → RoundEnding → AfterRound → flashSale`, replicated to the client | [ListenHost](ListenHost) |
 | Round timer | Yes | `RoundDuration=180` from `DefaultGame.ini`; the phase latch it sets is wired to `gotoPhase(RoundEnding)`, so a two-player round ends on the clock | [ListenHost](ListenHost#what-ends-a-tag-round) |
 | Player identity, contestants | Yes | The identity cave fills `playerIID`; both contestants register and `hx:938` stops | [PatchIndex](PatchIndex#contestants--scoring) |
