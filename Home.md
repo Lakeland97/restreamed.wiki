@@ -29,9 +29,9 @@ the runtime logs outside the published tree; published artifacts are `mock_appse
 | Post-match loop | **Partial** — the cave re-enters `WaitingForPlayers`, then faults ~1.6 s later | [OpenProblems](OpenProblems) |
 | Match that waits for a second player | **Works** — variant-B predicate (`0x7b67c8`) holds `WaitingForPlayers` until a second `SeekPlayerState` exists | [ListenHost](ListenHost) |
 | Joined two-client match | **Works** — host + F3 client run multiple rounds with phase replication; no fatal on either side | [Joining](Joining) |
-| Player identity in a match | **Works** — cave populates `playerIID`; keys are `host-1` and `DevUser` | [OpenProblems](OpenProblems) |
+| Player identity in a match | **Works** — cave populates `playerIID`; keys are `host-1` and `DevUser` | [PatchIndex](PatchIndex#contestants--scoring) |
 | Score / round win registration | **Works** — both contestants register; `hx:938` no longer fires | [OpenProblems](OpenProblems) |
-| Pawn spawn in a match | **Blocked** — the host has no appserver login, so its datastore is empty and `SLGameMode.hx:558 … not in the datastore` precedes any spawn | [OpenProblems](OpenProblems) |
+| Pawn spawn / possession | **Works** — both peers have a non-null pawn after the join (R1053); the `:558` datastore miss is cosmetic | [OpenProblems](OpenProblems) |
 | Playable frame rate | **Blocked** — hxcpp Immix stop-the-world handshake costs 3 s per collection under x86 translation | [GC](GC) |
 | Dedicated server | **Blocked/closed** — this build ships no server mode | [RuledOut](RuledOut) |
 | Console / non-UI entry to a map | **Blocked** — no `-ExecCmds`, no registered command, cheats are a Haxe table keyed by strings with spaces | [RuledOut](RuledOut) |
