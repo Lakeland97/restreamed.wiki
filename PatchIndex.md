@@ -8,6 +8,7 @@ Byte edits used or proposed, with originals read from the shipped `Streamline.ex
 |---|---|---:|---|---|
 | `.text` | `0x140001000` | `0x400` | `0xC00` | `file = VA − 0xC00` |
 | `.rdata` | `0x142CC3000` | `0x2CC2200` | `0xE00` | `file = VA − 0xE00` |
+| `.data` | — | — | `0x1200` | `file = RVA − 0x1200` (measured on this image) |
 
 Section table at file `0x298`; `.rdata` header at `0x2C0`. `.text` virtual size `0x2CC1D95`, ending at VA `0x142CC2D95`; `.rdata` virtual size `0xDF5AFC`, raw `0xDF5C00`, ending at VA `0x143AB8AFC` with a `0x104`-byte raw tail that the GC patches map into.
 
