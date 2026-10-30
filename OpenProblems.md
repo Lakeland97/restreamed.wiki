@@ -2,35 +2,26 @@
 
 Ranked by what blocks a playable two-client match. Each entry gives state, evidence, what is missing, and the next step.
 
-## 1. A joined client stays on the loading screen
+## 1. The wardrobe cannot open a slot for a cosmetic the client holds no entity for
 
-**State.** The client connects (`Welcomed`), receives phases (`InRound`, `RoundEnding`), and keeps
-ticking (frames advance, ~1 fps), but the window stays on `LOADING...`. The match logic runs behind a
-loading UI that is never dismissed, so a joined match is not playable even though the network side
-works.
+**State.** A client on `all-cosmetics-equip` reaches CHARACTER and opens a slot (TORSO). Instead of a
+list it gets a handled error dialog: `Result:UnknownError: getSingleton cannot get a null templateID`.
+The client keeps running — the selection caves replaced the old crash — but the page cannot list or
+equip an id whose entity is absent. The player holds 48 starting items plus 19 awardables; the other
+cosmetic ids exist only as ids.
 
-**Evidence.** Client logs with `GamePhaseManager.BeginPlay()` and later phase receipts while the screen
-stays on `LOADING`; `runtime/LOADING_SCREEN.md`.
+**Evidence.** `MenuBase.hx:318` warning in the client log at the moment TORSO is opened, with the error
+dialog on screen and the client alive; `runtime/COSMETIC_ENTITY.md`.
 
-**What was found.** The widget is created on travel and its close routine (`FUN_1407D9E60`) is simply
-never called: the only success trigger is a dedicated-server map-loaded branch or a `connectToServer`
-callback, and a native-travel join runs neither. Calling the close directly dismisses the screen and
-the live match renders (`Round 1/3`, HUD, character in world).
+**Cause.** `cosmetics_all` (file `0xA83E47`) makes the list return every cosmetic id. The slot page then
+resolves each id to an item entity and its template; an id with no entity has a null `templateID`, and
+the page fails. This is a data problem, not a bounds problem: an out-of-range pick is already handled by
+`equip_oob_hook`, and an owned-but-variationless pick by `equip_own_hook`.
 
-**Remaining problem.** In this environment the close is followed by a `RenderingThread.cpp:682` fatal
-within a minute, whether it is called at 15 s or 60 s. The loading screen masks a render thread that
-never becomes ready here; the same failure class as the collector stall. Whether a native machine
-behaves differently is unmeasured.
-
-**Solved (overlay).** The missing notification is `setMapLoaded` (`FUN_1407DA770`). Arming it 8 s after
-the widget appears lets the game's tick call `closeLoadingScreen`; the joined client then renders the
-live match (`Round 2/3`, scoreboard, HUD, no fatal). Calling the close routine directly instead crashes
-the render thread, and the dedicated-only branch in the map-loaded handler is not reached for a
-`Browse` join.
-
-**Remaining.** A game-side equivalent (a cave at a site that runs on every client, e.g. the phase-receive
-function at `0x140618266`) would make the fix overlay-independent. Long-run stability on native hardware
-is still unmeasured.
+**Next step.** Create the entity on a container miss (`templateID` = the id) in the lookup chain
+`FUN_140a85030 -> FUN_140abb820 -> FUN_141084c80`, or push entity instances for every cosmetic id from
+the appserver. The cave route needs a site outside the existing `.rdata` caves; the appserver route needs
+the entity body and component shape the client accepts.
 
 ## 2. The host has no appserver session
 
@@ -67,29 +58,11 @@ than the remaining gap justifies.
 
 **Next step.** None until the client stall is resolved; a dedicated server is closed.
 
-## 5. Equipping a non-default cosmetic fails
-
-**State.** The wardrobe lists all 240 cosmetic ids (`all-cosmetics`), the HOME model is dressed with the
-defaults, but choosing an item that is not in the inventory stops at `Trying to equip unowned item`
-(`0x1405F7CE9`). The equip path resolves the id to an item entity from the inventory array, so skipping
-the check alone would equip a null entity.
-
-**Evidence.** `runtime/ALL_COSMETICS.md` §4; `runtime/HOME_MODEL_COSMETICS.md`.
-
-**Why the payload cannot fix it.** `startingItemEntries` is a
-`ComponentPropertyDefinition` array, but component data comes from the client's own template store, the
-entity body has no component-data slot, and nothing consumes the property. More fundamentally, no
-cosmetic template carries the `ItemComponent.inventoryType` the owned enumerator filters on, so an
-inserted cosmetic entity would not be enumerated as owned at all.
-
-**Next step.** A cave that creates the item entity (`FUN_1408937C0`) *and* supplies an `ItemComponent`
-with the right inventory type, or a separate owned-set the enumerator consults. The first cheap check
-is the writer of `DAT_143bc6888` (which type the enumerator asks for).
-
 ## Resolved
 
 | item | result | evidence |
 |---|---|---|
+| A joined client stayed on the loading screen | overlay arms the client's own map-loaded latch (`setMapLoaded`, `FUN_1407DA770`) eight seconds after the widget appears; the game's tick then closes the screen and the client renders `Round 2/3`, the scoreboard and the HUD with no fatal. Calling the close routine directly crashes the render thread | [Overlay](Overlay), `runtime/LOADING_SCREEN.md` |
 | Round did not wait for a second player | variant-B predicate, `playerArray.length >= 2` at file `0x7b67c8` | [ListenHost](ListenHost#waiting-for-a-second-player) |
 | Host died at `MatchOver` | S2 + M2 (`0xcbf572`, `0xcbf5be`); host survives to the awards UI | [PatchIndex](PatchIndex#matchover) |
 | Joiner never received a started round | phases replicate: `Received phase: InRound / RoundEnding / AfterRound / StartingRound`, multiple rounds, no fatal | [Joining](Joining#verified-joined-match) |

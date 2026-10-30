@@ -53,6 +53,12 @@ and then fetches the item without re-checking, so a stale or out-of-range index 
 `+0x58`. `all-cosmetics-equip` installs two caves — the pick returns the game's own "nothing changed"
 Result instead of faulting, and a listed item applies the entity the UI already holds.
 
+The caves stop the crash, not the data gap. Opening CHARACTER -> TORSO with the full list produces a
+handled `Result:UnknownError: getSingleton cannot get a null templateID` dialog: the slot page resolves
+each id to an item entity and template, and the ids the client holds no entity for have neither. The
+client keeps running; the page simply cannot list them until those entities exist (container
+create-on-miss, or appserver-pushed instances).
+
 | domain | values |
 |---|---|
 | slots | `CosmeticSlot`, constructor order at `.rdata 0x3AF03A0`: None, Face, Hair, Hat, HatHair, Beard, Eyewear, Torso, Legs, Hands, Feet, Weapon, Boost, Taunt, AnimatedHat. Slot index 1 (Face) is the component tagged `head` |
