@@ -39,9 +39,9 @@ Native `ClientTravel` reaches the same listen server without this path, so the c
 
 **Evidence.** [Matchmaking](Matchmaking#the-join-link-crash); J1–J3 on [PatchIndex](PatchIndex#join-link-crash); none removes the fault.
 
-**Missing.** The faulting instruction. Candidates: `get_partyManager` derefs at `0x14067f4d2`/`0x14067f4d5`, or the `gotoState` beacon send at `0x14067de73`/`0x14067de92`.
+**Missing.** The faulting instruction. WER reports `combase.dll+0x2a46a0`, so the two Streamline candidates named earlier (`0x14067f4d2`/`d5`, `0x14067de7f`/`8e`) are ruled out by module; `0x14067de73`/`de92` are calls, not the derefs.
 
-**Next step.** Capture a LocalDumps dump and read the faulting frame. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove it.
+**Next step.** One second-chance access-violation dump, filtered against the `SetThreadName` first-chance code `0x406D1388`. The dumps collected so far are startup and C++-throw captures, not this crash. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove it.
 
 ## 4. No game server exists for the matchmaking paths
 
