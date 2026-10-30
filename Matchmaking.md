@@ -135,27 +135,24 @@ connection. A failed connect logs `Error connecting to server <host>:<port>`
 
 ### The join-link crash
 
-The reply dies **before** the handler closure runs, not after it:
+The fault is in the reply envelope, not the handler. `processUrl` is a public-plane op: the consumer
+chain (`CookieClient.handleResponse` -> `DataStoreClient.handleResponse` -> `UE4Client.handleResponse`
+-> `FUN_1411F7250` -> `FUN_1411F7750`) dynamic-casts every Success payload to
+`appserver::remoting.DataStoreUpdateResponse`. A bare `Result.Success(UrlAction)` fails the cast, the
+reload hands the consumer NULL, and it dereferences it at `0x1411F781E` — before the closure's first
+`Response:` trace. That is why `Success(UNoGame)` died identically and why every handler-side patch
+(tag-0 skip, `connectToServer`, `gotoState`, loading screen) was behind the fault. The `Error(...)`
+branch reaches the closure because it does not take that cast.
 
-- The empty banner is `FWindowsErrorOutputDevice::HandleError` printing `GErrorHist`, which still holds
-  the PreInit default `Fatal error!`: no `UE_LOG(..., Fatal, ...)` or error-history writer ran.
-- The closure's first statement is a `Response:` trace. It is absent in every captured
-  `Result.Success(...)` run — including `Success(UNoGame())` with no payload — and present only in an
-  `Error(...)` run, which dies later in `gotoState(Error)`.
-- Therefore every handler-side patch tried so far (tag-0 skip, `connectToServer`, `gotoState`,
-  loading screen) is behind the fault and cannot fix it. The `UJoinGame` fields are total and cannot
-  abort.
-- The first divergence from the working native travel is the `model.Result` tag, not a URL option; the
-  bare `Result.Success(UrlAction)` reply shape is accepted by other ops.
+The empty banner is `FWindowsErrorOutputDevice::HandleError` printing `GErrorHist`, which still holds the
+PreInit default `Fatal error!`: no fatal log or error-history writer ran.
 
-No `WaitingForURL` timer exists ([RuledOut](RuledOut#the-10-s-waitingforurl-timer)).
+Fix: the server must wrap the action in the branch-A `DataStoreUpdateResponse` envelope, the same shape
+every public Success reply uses — `handshake_result_dsur(UrlAction.UJoinGame({...}))`. The mock does this
+now; the reply carries the DSUR and the pinned test reflects it. The `R6`-as-`"port"` string-table bug was
+also fixed (the mock built the action before the `Result` prefix, so its table order diverged from the
+wire).
 
-Next: the 5-byte discriminator at `0x14067227F` (file `0x67167F`, `E8 9C 2F 1F 00` → `E9 DB 00 00 00`)
-skips the closure's `Std.string`+trace prologue. If it survives, that block is the fault; if it still
-dies, the reply never reaches the closure and the fault is in the remoting dispatch/deserializer, which
-needs a dump or a response-consumer hook. The mock also serialized the action before the `Result` prefix, so its string table diverged from the
-wire and `gameSession`'s empty value referenced `"port"`; it now serializes in emission order and emits
-`R8`, the empty string the client has at that index. That was a correctness fix, not this fatal.
 
 ## Hosted / NoHost / Solo variants
 
