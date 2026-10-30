@@ -7,10 +7,21 @@ Python 3, standard library only, run from the repository root. The tests drive t
 `ThreadingHTTPServer` speaking haxe.remoting (`__x` in, `hxr` + serialized out), logging each request raw and decoded.
 
 ```
+export GUL_BIND=0.0.0.0
+export GUL_BASE=http://127.0.0.1:8096
+export GUL_DSUR_B_OPS=startSession
+export GUL_DSUR_HX=1
+export GUL_DSUR_HX_PURPOSE=game
+export GUL_DSUR_HX_TEMPLATE=1
+export GUL_HS_MODE=resultdsur
+export GUL_CTX_PROVIDER_ENUM=1
+export GUL_CTX_PROVIDER_IDX=2
 python3 mock_appserver.py 8096
 ```
 
-Binds `127.0.0.1`; `GUL_BIND` overrides.
+The branch-B reply is required: without it `startSession` answers branch A with no entity or
+template (726 bytes against 1053) and the client cannot seed its datastore. Binds `127.0.0.1` by
+default; `GUL_BIND` overrides. `GUL_BASE` is the address the client uses.
 
 Structure:
 
