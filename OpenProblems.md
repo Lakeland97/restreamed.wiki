@@ -22,10 +22,15 @@ within a minute, whether it is called at 15 s or 60 s. The loading screen masks 
 never becomes ready here; the same failure class as the collector stall. Whether a native machine
 behaves differently is unmeasured.
 
-**Control result.** A joined client left on the loading screen, with no overlay and no close, ticked
-normally (frame 718, no fatal line) but the process was gone within eight minutes. So the process is not
-stable for long runs in this environment even without the close; the render side is the limit, and the
-network path is complete.
+**Solved (overlay).** The missing notification is `setMapLoaded` (`FUN_1407DA770`). Arming it 8 s after
+the widget appears lets the game's tick call `closeLoadingScreen`; the joined client then renders the
+live match (`Round 2/3`, scoreboard, HUD, no fatal). Calling the close routine directly instead crashes
+the render thread, and the dedicated-only branch in the map-loaded handler is not reached for a
+`Browse` join.
+
+**Remaining.** A game-side equivalent (a cave at a site that runs on every client, e.g. the phase-receive
+function at `0x140618266`) would make the fix overlay-independent. Long-run stability on native hardware
+is still unmeasured.
 
 ## 2. The host has no appserver session
 
