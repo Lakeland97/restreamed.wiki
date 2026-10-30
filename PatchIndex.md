@@ -91,6 +91,16 @@ C4 + C5 fix identity; C3/C3′ change only the message (`Player DevUser (DevUser
 
 R1 keeps the player-state existence and pre-guard checks (`[PS+0x31c]&2`, `[ctrl+0x4c8]`, existing pawn) and removes only the `*(int32*)(PS+0x468) > 1` appserver-data requirement. After R1 the host reaches `SLGameMode.hx:558: Failed to get entity for player …: not in the datastore` for both players, before any pawn spawn.
 
+## Test aids
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| T1 | end a two-contestant Tag round (`<= 1` -> `<= 2`) | `0x140CCF3F2` | `0xCCE7F2` | `01` | `02` | test only; used to observe a two-player `MatchOver` |
+
+The Tag round ends only when the game state's contestant count is `<= 1`
+([ListenHost](ListenHost#what-ends-a-tag-round)); this makes an idle two-player round end on the first
+tick so the payload and the post-match loop can be observed.
+
 ## Post-match loop
 
 | id | purpose | VA | file | original | patch | status |
