@@ -2,7 +2,21 @@
 
 Ranked by what blocks a playable two-client match. Each entry gives state, evidence, what is missing, and the next step.
 
-## 1. The host has no appserver session
+## 1. A joined client stays on the loading screen
+
+**State.** The client connects (`Welcomed`), receives phases (`InRound`, `RoundEnding`), and keeps
+ticking (frames advance, ~1 fps), but the window stays on `LOADING...`. The match logic runs behind a
+loading UI that is never dismissed, so a joined match is not playable even though the network side
+works.
+
+**Evidence.** Client logs with `GamePhaseManager.BeginPlay()` and later phase receipts while the screen
+stays on `LOADING`; `runtime/LOADING_SCREEN.md`.
+
+**Next step.** Find the dismissal call and the event that should trigger it (a client-side restart /
+possess notification, a travel-complete RPC, or a Haxe flag), then either call it once the pawn exists
+or send the missing notification from the host.
+
+## 2. The host has no appserver session
 
 **State.** The listen host skips login, so its `SessionDataStore` is empty and entity lookups miss;
 `SLGameMode.hx:558` reports it and the visible effect is cosmetic. Contestants come from
@@ -19,7 +33,7 @@ only when the netmode is dedicated, not when a session exists.
 identity cave extended to logged-in records, plus the appserver POST path; that is a larger change
 than the remaining gap justifies.
 
-## 2. The join-link reply crashes the client after delivery
+## 3. The join-link reply crashes the client after delivery
 
 **State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`, and a client started with `-RunURL=streamline:/join/game/1` logs `URL found` and then `Fatal error!` about 12 s later. The failure is not an unhandled access violation: a first-chance exception handler sees only `KERNELBASE!RaiseException` (thread-name and C++ EH), and neither `procdump` nor WER LocalDumps produces a dump. The game detects the failure itself and enters its fatal path with an empty message.
 
@@ -29,7 +43,7 @@ than the remaining gap justifies.
 
 **Next step.** Hook the fatal printer (or read `FErrorHist` at the hook) with a backtrace. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove the fault.
 
-## 3. No game server exists for the matchmaking paths
+## 4. No game server exists for the matchmaking paths
 
 **State.** `getOpenServer` and `processUrl` both end in a UE client connect to `host:port`. The only peer is a second instance running as a listen host, reached by native `ClientTravel` rather than either appserver reply.
 
