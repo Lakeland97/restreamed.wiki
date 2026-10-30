@@ -22,9 +22,10 @@ within a minute, whether it is called at 15 s or 60 s. The loading screen masks 
 never becomes ready here; the same failure class as the collector stall. Whether a native machine
 behaves differently is unmeasured.
 
-**Next step.** Establish whether a client left on the loading screen also fatals on its own (control
-run), then close the screen only once the render thread is healthy — or accept the render limit as
-environmental and document it.
+**Control result.** A joined client left on the loading screen, with no overlay and no close, ticked
+normally (frame 718, no fatal line) but the process was gone within eight minutes. So the process is not
+stable for long runs in this environment even without the close; the render side is the limit, and the
+network path is complete.
 
 ## 2. The host has no appserver session
 
