@@ -153,8 +153,9 @@ No `WaitingForURL` timer exists ([RuledOut](RuledOut#the-10-s-waitingforurl-time
 Next: the 5-byte discriminator at `0x14067227F` (file `0x67167F`, `E8 9C 2F 1F 00` → `E9 DB 00 00 00`)
 skips the closure's `Std.string`+trace prologue. If it survives, that block is the fault; if it still
 dies, the reply never reaches the closure and the fault is in the remoting dispatch/deserializer, which
-needs a dump or a response-consumer hook. The mock also resolves `gameSession` to `"port"` (R6 is
-wire-ordered; `Y0:` is the correct token) — a correctness fix, not this fatal.
+needs a dump or a response-consumer hook. The mock also serialized the action before the `Result` prefix, so its string table diverged from the
+wire and `gameSession`'s empty value referenced `"port"`; it now serializes in emission order and emits
+`R8`, the empty string the client has at that index. That was a correctness fix, not this fatal.
 
 ## Hosted / NoHost / Solo variants
 
