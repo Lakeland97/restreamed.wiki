@@ -21,15 +21,13 @@ than the remaining gap justifies.
 
 ## 2. The join-link reply crashes the client after delivery
 
-**State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`, and a client started with `-RunURL=streamline:/join/game/1` logs `URL found` and then `Fatal error!` about 11 s later. No dump is produced: `procdump` in both exception and termination mode and WER LocalDumps all leave the folder empty, so the faulting instruction is unknown.
+**State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`, and a client started with `-RunURL=streamline:/join/game/1` logs `URL found` and then `Fatal error!` about 12 s later. The failure is not an unhandled access violation: a first-chance exception handler sees only `KERNELBASE!RaiseException` (thread-name and C++ EH), and neither `procdump` nor WER LocalDumps produces a dump. The game detects the failure itself and enters its fatal path with an empty message.
 
-Native `ClientTravel` reaches the same listen server without this path, so the crash is not on the local-testing critical path ([Joining](Joining#native-travel-abi)).
+**Evidence.** [Matchmaking](Matchmaking#the-join-link-crash); J1–J3 on [PatchIndex](PatchIndex#join-link-crash); the fatal log pair `=== Critical error: ===` / `Fatal error!`.
 
-**Evidence.** [Matchmaking](Matchmaking#the-join-link-crash); J1–J3 on [PatchIndex](PatchIndex#join-link-crash); none removes the fault.
+**Missing.** Where the fatal is raised: the printer, the `FErrorHist` buffer, and the caller that fires with an empty message.
 
-**Missing.** The faulting instruction. One earlier WER record named `combase.dll+0x2a46a0`, but it does not match this repro (no dump), so the Streamline candidates (`0x14067f4d2`/`d5`, `0x14067de7f`/`8e`) are neither confirmed nor excluded.
-
-**Next step.** Capture the fatal by intercepting the handler, not the process: attach a debugger with first-chance exception handling, or hook the `FatalError` sink. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove it.
+**Next step.** Hook the fatal printer (or read `FErrorHist` at the hook) with a backtrace. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove the fault.
 
 ## 3. No game server exists for the matchmaking paths
 
