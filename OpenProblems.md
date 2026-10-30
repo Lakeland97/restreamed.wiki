@@ -16,20 +16,20 @@ Ranked by what blocks a playable two-client match. Each entry gives state, evide
 
 ## 2. The host has no appserver session
 
-**State.** The listen process boots straight into `GameCon?listen?IsHost=true?PlayerSessionID=host-1` without a handshake or `startSession`, so its process-wide `SessionDataStore` is empty. Entity lookups miss and the host logs `SLGameMode.hx:558 … not in the datastore`. This is cosmetic: the pawn still spawns and is possessed on both peers.
+**State.** The listen host skips login, so its `SessionDataStore` is empty and entity lookups miss;
+`SLGameMode.hx:558` reports it and the visible effect is cosmetic. Contestants come from
+`LoggedInPlayer`, not the datastore, so scoring is unaffected.
 
-**Evidence.** [ListenHost](ListenHost#the-host-has-no-appserver-session); the `:558` line; R1 on [PatchIndex](PatchIndex#pawn--restart) exposes the entity fetch.
+**Why logging in is not the fix.** Three patches sit on the login data path
+(`startLogin` `0xD47A50`, `activateServer` `0xB7D8F0`, `SetPlayerDefaults` `0x7B02E3`). Dropping them
+lets the host log in but breaks the identity fix: the identity cave skips records that carry an
+accountID, so a logged-in host leaves both records at the process-global `devuser` and the contestants
+map collapses to one key. `sendMatchData`'s POST would still fault, because `manager+0x28` is created
+only when the netmode is dedicated, not when a session exists.
 
-**Missing.** A decision: let the host log in (revert the login-skip patches, host from HOME), seed the datastore in-process, or accept the gap.
-
-**Next step.** None for playability. Skipping the cosmetic use (file `0x7B084F`, `12 05` → `77 09`) removes the log line only.
-
-The login option is confirmed to populate the player, not only the store. After a `ClientTravel` into
-the tutorial map the new world logs `setting loggedInPlayer …`, `startLogin …`,
-`starting to load player from app server,` with an empty tail, `Setting player ID …`, then
-`Login complete`; a direct `?listen` boot instead ends in
-`Could not log in player … Missing session context`. A listen world entered after login therefore
-carries the session context and the record identity.
+**Next step.** None for playability. A host that both logs in and keeps distinct identities needs the
+identity cave extended to logged-in records, plus the appserver POST path; that is a larger change
+than the remaining gap justifies.
 
 ## 3. The join-link reply crashes the client after delivery
 
