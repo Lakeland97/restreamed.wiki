@@ -17,8 +17,7 @@ no-template path at `0x1405FD47E` for an empty id; it does not fabricate a resul
 
 **What remains.** The selected item's entity is not in the player's container. `equip_own_hook` applies
 the entity the UI holds, which is why the model changes, but the cosmetics component re-resolves the
-item through the container and fails. Create-on-miss in `FUN_141084C80` only changes the message to
-`No serialized type info`: the id requested there is the `__singleton__` reference, not an item id.
+item through the container and fails on the `__singleton__` instance id.
 
 **Evidence.** `runtime/live/w5_torso.png` (open page), `w5_select.png` (model applied, entity error),
 `w6_select.png` (create-on-miss variant), `runtime/COSMETIC_ENTITY.md`.
