@@ -2,26 +2,29 @@
 
 Ranked by what blocks a playable two-client match. Each entry gives state, evidence, what is missing, and the next step.
 
-## 1. The wardrobe cannot open a slot for a cosmetic the client holds no entity for
+## 1. A wardrobe selection ends in the missing singleton entity
 
-**State.** Opening CHARACTER and then a slot (TORSO) gives a handled error dialog:
-`Result:UnknownError: getSingleton cannot get a null templateID`. The client keeps running. The same
-failure occurs on the unpatched `client` build and on a slot whose item is equipped, so it is not
-caused by `cosmetics_all` or by the selection caves: the slot page resolves each item to a template and
-entity, and this server supplies neither for the wardrobe.
+**State.** A client on `all-cosmetics-equip` opens CHARACTER and a slot: the grid lists 18 items per
+page (page 1/4 for TORSO) with previews and the model on the right. Picking a torso applies the new
+model at once (a skin torso; the neck gap closes), then a handled dialog reports
+`Entity __singleton__ does not exist in collection`. The client stays up; there is no fatal. Before the
+guard, the page itself failed with `getSingleton cannot get a null templateID`.
 
-**Evidence.** `MenuBase.hx:318` warning in the client log at the moment TORSO is opened, with the error
-dialog on screen and the client alive; `runtime/COSMETIC_ENTITY.md`.
+**Why the page failed.** The preview apply looks up every equipped slot, including the one whose id is
+empty (`[id] == 0`). `FUN_1405E9A50` lacks the non-empty guard its sibling paths have, so the empty id
+reaches `getSingleton`, which builds an error. The `cosmetic_nullid` cave takes the game's own
+no-template path at `0x1405FD47E` for an empty id; it does not fabricate a result.
 
-**Cause.** The page calls `getSingleton` with an item's `templateID`; the value is null because the item
-entity/template was never supplied to this client. `cosmetics_all` (file `0xA83E47`) widens the listed
-set but is not the cause. This is a data problem, not a bounds problem: an out-of-range pick is already
-handled by `equip_oob_hook`, and an owned-but-variationless pick by `equip_own_hook`.
+**What remains.** The selected item's entity is not in the player's container. `equip_own_hook` applies
+the entity the UI holds, which is why the model changes, but the cosmetics component re-resolves the
+item through the container and fails. Create-on-miss in `FUN_141084C80` only changes the message to
+`No serialized type info`: the id requested there is the `__singleton__` reference, not an item id.
 
-**Next step.** Create the entity on a container miss (`templateID` = the id) in the lookup chain
-`FUN_140a85030 -> FUN_140abb820 -> FUN_141084c80`, or push entity instances for every cosmetic id from
-the appserver. The cave route needs a site outside the existing `.rdata` caves; the appserver route needs
-the entity body and component shape the client accepts.
+**Evidence.** `runtime/live/w5_torso.png` (open page), `w5_select.png` (model applied, entity error),
+`w6_select.png` (create-on-miss variant), `runtime/COSMETIC_ENTITY.md`.
+
+**Next step.** Resolve the `__singleton__` reference before the container lookup, or supply the entity
+that reference names; item-template creation alone cannot satisfy it.
 
 ## 2. The host has no appserver session
 

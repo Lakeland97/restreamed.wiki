@@ -53,11 +53,17 @@ and then fetches the item without re-checking, so a stale or out-of-range index 
 `+0x58`. `all-cosmetics-equip` installs two caves — the pick returns the game's own "nothing changed"
 Result instead of faulting, and a listed item applies the entity the UI already holds.
 
-The caves stop the crash, not the data gap. Opening CHARACTER -> TORSO produces a handled
-`Result:UnknownError: getSingleton cannot get a null templateID` dialog: the slot page resolves each
-item to a template and entity. The same dialog appears on the unpatched `client` build, so the missing
-item data is the cause, not the list patch. The client keeps running; the page cannot list the slot
-until those entities exist (container create-on-miss, or appserver-pushed instances).
+The caves stop the crash, not the data gap. Opening CHARACTER -> TORSO on the unpatched client, or on
+`all-cosmetics` without the guard, produced a handled `getSingleton cannot get a null templateID`
+dialog. The empty id belongs to an unequipped slot that the preview apply visits without a non-empty
+check; the `cosmetic_nullid` cave routes it to the game's own no-template path. With it the page opens
+and lists its items.
+
+Selecting an item then applies the new model — a skin torso closes the neck gap — and reports
+`Entity __singleton__ does not exist in collection`: the entity the UI holds has no container entry.
+Create-on-miss for item ids turns that into `No serialized type info`, because the requested id is the
+`__singleton__` reference, so the remaining work is resolving that reference, not creating item
+entities.
 
 | domain | values |
 |---|---|

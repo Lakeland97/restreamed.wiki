@@ -199,15 +199,21 @@ thread; calling it at 15 s or 60 s does not help.
 | W2 | list every cosmetic id instead of the owned subset | `0x140A84A47` | `0xA83E47` | `E8 E4 6F 03 00` | `E8 D4 FE FF FF` | **applied** (`all-cosmetics`) |
 | W3 | out-of-range clothing pick returns the game's "nothing changed" Result | `0x1405F7C1A` | `0x5F701A` | `48 8B C3 EB 0B` | `E9 FC 0E 4C 03` | **applied** (`all-cosmetics-equip`) |
 | W4 | a selected item with no owned variations applies the entity the UI holds | `0x1405F7CE9` | `0x5F70E9` | `41 83 7C 24 08 00` | `E9 46 0E 4C 03 90` | **applied** (`all-cosmetics-equip`) |
+| W5 | an empty cosmetic id takes the no-template path instead of `getSingleton` | `0x1405FD47E` | `0x5FC87E` | `4C 8D 4D 58 4C 8D 44 24 40` | `E9 05 73 9B 03 90 90 90 90` | **applied** (`all-cosmetics-equip`) |
 
 W3/W4 share the 69-byte `.rdata` hole `0x143AB8B1B..0x143AB8B60` (67 bytes used), which the profile maps
 executable. The click handler bounds-checks the clothing index and then fetches the item without
 re-checking, so a stale index null-dereferences at `+0x58`; W3 returns the game's own no-change Result and
 W4 applies `m_items[index]+8` through `0x1405F833E`.
 
-The caves do not open the slot pages. Unpatched and patched clients alike report
-`getSingleton cannot get a null templateID` when a slot is opened, because the page needs an item
-template and entity that the server does not yet supply; see [OpenProblems](OpenProblems).
+W5 opens the slot pages. The preview apply walks every equipped slot, including one whose id is empty;
+`FUN_1405E9A50` has no non-empty guard, so the empty id reaches `getSingleton` and it errors. W5's cave
+takes the game's own no-template path for that case (cave at `0x143FB4788`, in the `.pdata` tail, which
+the profile also maps executable).
+
+Selecting an item applies the new model, then reports `Entity __singleton__ does not exist in
+collection`: the entity the UI holds is not in the player's container. See
+[OpenProblems](OpenProblems).
 
 ## Summary
 
