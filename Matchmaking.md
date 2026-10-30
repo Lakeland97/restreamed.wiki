@@ -37,6 +37,21 @@ fresh profile the WELCOME modal is the working entry, and its buttons travel wit
 ([RuledOut](RuledOut#corrections)); the working entry is an in-process native
 call ([Joining](Joining#native-travel-abi)).
 
+## The region list
+
+The quick-match dialog is filled from the handshake's `availableRegions` array (`SLGameInstance+0x60`),
+one combo row per entry. The row text is `Locale.get(int)`, where the int comes from the client-side
+`RegionMapComponent.regions` map keyed by the region string; the reply carries ids only, never labels.
+
+Selecting a row stores the region id in `SLUserSettings` and `startQuickMatch` sends it as
+`getOpenServer(version, region)`. The mock's `OSServer` reply supplies `host:port`, and the client then
+connects with `connectToServer("host:port", "quickmatch")`.
+
+So the mock controls which rows exist and what each one resolves to, but not their text: with the
+shipped ids (`eu-west-1`, `us-east-1`, `us-west-2`) the labels stay the localized region names.
+Arbitrary labels need a small patch to the label lookup (`0x14062F0DB`) and the two row-match sites
+(`0x14062EEE1`, `0x14062EF00`).
+
 ## NEW MATCH does not contact the backend
 
 `hn_host` → `onHost` (`0x140630E50`) runs two local predicates — the role list containing
