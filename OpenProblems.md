@@ -51,24 +51,7 @@ only when the netmode is dedicated, not when a session exists.
 identity cave extended to logged-in records, plus the appserver POST path; that is a larger change
 than the remaining gap justifies.
 
-## 3. The join-link reply crashes the client after delivery
-
-**State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`, and a client started with
-`-RunURL=streamline:/join/game/1` logs `URL found` then dies with an empty fatal banner. The banner
-comes from `FWindowsErrorOutputDevice::HandleError`, reading `GErrorHist`, which still holds the PreInit
-default `Fatal error!`: no fatal log or error-history writer ran.
-
-**Finding.** The handler closure's first statement is a `Response:` trace. It is absent in every
-`Success(...)` capture, including one with no payload, and present only in an `Error(...)` run that dies
-later — so the reply dies before the closure body. The `UJoinGame` fields are total and cannot abort;
-the first divergence from the working native travel is the `model.Result` tag, not a URL option.
-
-**Next step.** Run the discriminator: a 5-byte skip of the closure's `Std.string`+trace prologue at
-`0x14067227F`. If it survives, that block is the fault; if not, the closure is never invoked and the
-fault is in the remoting dispatch/deserializer, which needs a dump or a response-consumer hook. All
-handler-side patches are behind the fault and cannot help.
-
-## 4. No game server exists for the matchmaking paths
+## 3. A dedicated game server does not exist for the matchmaking paths
 
 **State.** `getOpenServer` and `processUrl` both end in a UE client connect to `host:port`. The only peer is a second instance running as a listen host, reached by native `ClientTravel` rather than either appserver reply.
 
@@ -80,6 +63,7 @@ handler-side patches are behind the fault and cannot help.
 
 | item | result | evidence |
 |---|---|---|
+| The join-link reply crashed the client | the mock now returns the public-plane `DataStoreUpdateResponse` envelope; the handler prints `Response: Success(UJoinGame(...))` and the client travels to the returned host | [Matchmaking](Matchmaking#the-join-link-crash), `runtime/live/url_dsur6.log` |
 | A joined client stayed on the loading screen | the client build returns from `openLocalLoadingScreen` (file `0x7D9B80`, `40` -> `C3`, the `play` profile), so no widget is created; the joined client renders the Tag intro, `Round 1/3 02:32`, the scoreboard and the HUD with no fatal and no overlay. For an unpatched client the overlay arms the map-loaded latch instead. Calling the close routine directly crashes the render thread | [Joining](Joining#leaving-the-loading-screen), [Overlay](Overlay) |
 | Round did not wait for a second player | variant-B predicate, `playerArray.length >= 2` at file `0x7b67c8` | [ListenHost](ListenHost#waiting-for-a-second-player) |
 | Host died at `MatchOver` | S2 + M2 (`0xcbf572`, `0xcbf5be`); host survives to the awards UI | [PatchIndex](PatchIndex#matchover) |

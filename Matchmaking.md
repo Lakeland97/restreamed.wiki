@@ -147,11 +147,13 @@ branch reaches the closure because it does not take that cast.
 The empty banner is `FWindowsErrorOutputDevice::HandleError` printing `GErrorHist`, which still holds the
 PreInit default `Fatal error!`: no fatal log or error-history writer ran.
 
-Fix: the server must wrap the action in the branch-A `DataStoreUpdateResponse` envelope, the same shape
-every public Success reply uses — `handshake_result_dsur(UrlAction.UJoinGame({...}))`. The mock does this
-now; the reply carries the DSUR and the pinned test reflects it. The `R6`-as-`"port"` string-table bug was
-also fixed (the mock built the action before the `Result` prefix, so its table order diverged from the
-wire).
+Fix, observed working: the server wraps the action in the branch-A `DataStoreUpdateResponse` envelope,
+the same shape every public Success reply uses — `handshake_result_dsur(UrlAction.UJoinGame({...}))`. The
+log then shows `Response: Success(UJoinGame({ gameSession => , host => 127.0.0.1, playerSession =>
+client-1, port => 7777, party => }))` and `Browse: 127.0.0.1//Game/Maps/Entry?IsHost=false…`, with no
+fatal. The `R6`-as-`"port"` string-table bug was also fixed (the mock built the action before the
+`Result` prefix, so its table order diverged from the wire); the empty `gameSession` in that line is the
+proof. The remaining requirement is a listen host at the returned address.
 
 
 ## Hosted / NoHost / Solo variants
