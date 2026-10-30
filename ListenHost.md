@@ -165,6 +165,20 @@ cover the cave (`0xDF5C00`) and Characteristics must gain `MEM_EXECUTE`.
 Result: `MatchOver → Showing Awards UI → WaitingForPlayers → Starting match → StartingRound → InRound`,
 repeating, no fatal. The transition is about 40 s after `MatchOver`.
 
+## What ends a Tag round
+
+`InTagRoundPhase.onUpdate` (`0x140cbe1c0`) ends the round only when the game state's contestant count
+is `<= 1`: it calls `0x130` at `0x140cbe430`, the predicate `0x140ccf170` resolves
+`SeekTagGameState+0x198` and compares at `0x140ccf3f0` (`cmp $1; setle`), then calls
+`gotoPhase(RoundEnding)`.
+
+The phase clock is inert: `+0x108` writes `m_timeLimitReached` and `onUpdate` never reads it, while
+the duration argument is 0. So a Tag round ends when one contestant remains, not on a timer. A solo
+host therefore ends a round immediately; two idle clients never do.
+
+Test aid: raise the threshold to 2 (file `0xCCE7F2`, `01` -> `02`) to make a two-contestant round end
+on the first tick. That is a rig patch, not a fix.
+
 ## Inactivity kick
 
 Duration `SLGameMode+0x3A4`; `FUN_140739a80` writes `900` (`BA 84 03 00 00`) at `0x140739aa6`. `onTimeout` `0x140cc61c0` (vtable `+0x108`, `.rdata 0x142f67b60`):

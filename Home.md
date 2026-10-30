@@ -18,7 +18,7 @@ local host and joining client.
 | Second client joins | Yes | `Join succeeded: DevUser`, `Welcomed … BP_TagGameMode_C`; both peers get a pawn | [Joining](Joining) |
 | Round phases | Yes | `WaitingForPlayers → StartingRound → InRound → RoundEnding → AfterRound → flashSale`, replicated to the client | [ListenHost](ListenHost) |
 | Player identity, contestants | Yes | The identity cave fills `playerIID`; both contestants register and `hx:938` stops | [PatchIndex](PatchIndex#contestants--scoring) |
-| Scoring, round wins | Partial | A finished round records its winner and the payload carries `nPoints` from the player state; a passive match generates no score events, so points stay 0 | [OpenProblems](OpenProblems) |
+| Scoring, round wins | Yes | A finished round records exactly one `didWin` and the payload carries `nPoints` from the player state; a passive match generates no score events, so points stay 0 | [ListenHost](ListenHost#the-matchover-fatal) |
 | MatchOver → awards | Yes | The host reaches the awards UI without a fatal | [ListenHost](ListenHost) |
 | Restart after a match | Yes | The phase clock hands `MatchOver` back to `WaitingForPlayers` and the next round starts | [ListenHost](ListenHost#the-matchover-fatal) |
 | Joined client frame rate | No | The client stalls at the collector handshake; the bounded-wait patch gets through but stays too slow to play | [GC](GC) |
