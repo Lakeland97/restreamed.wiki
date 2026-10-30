@@ -2,7 +2,20 @@
 
 Ranked by what blocks a playable two-client match. Each entry gives state, evidence, what is missing, and the next step.
 
-## 1. The joined client stalls in the GC handshake
+## 1. Round points are never recorded
+
+**State.** A finished round does pick a `winningPlayer` and `sendMatchData` marks that contestant
+`didWin => true`; the payload is built and logged. `nPoints`, `nGoals` and `nAssists` are always 0
+because no host-path writer copies the Tag score onto the contestant record, and posting the payload
+faults on the null private appserver proxy.
+
+**Evidence.** [ListenHost](ListenHost#the-matchover-fatal); the `sending match data` line carries the
+whole payload, e.g. `didWin => true, playerIID => host-1, nPoints => 0, nGoals => 0`.
+
+**Next step.** Find the native Tag score field (`SeekPlayerState`/`SeekGameState` `+0x398`) and add
+the copy into `FUN_140B7F560`'s record, or accept the payload as the record of the result.
+
+## 2. The joined client stalls in the GC handshake
 
 **State.** A 3000 ms bounded wait with an abort before the mark keeps a joined client alive at seconds per frame; 500 ms freezes and 50 ms produces no ticks within 60 s. Heap environment knobs and a 1 GiB threshold do nothing because the target decision is never reached. G9 (never collect from the target test) and G10 (drop the second collection) were both run and change nothing: the cost stays at ~6 s per frame ([GC](GC#mechanism)).
 
@@ -14,7 +27,7 @@ Ranked by what blocks a playable two-client match. Each entry gives state, evide
 
 **Risk.** G8/G9 trade stall for heap growth; pages are 32 KiB and the allocator refuses past 65,501 pages ≈ 2.00 GiB.
 
-## 2. The host has no appserver session
+## 3. The host has no appserver session
 
 **State.** The listen process boots straight into `GameCon?listen?IsHost=true?PlayerSessionID=host-1` without a handshake or `startSession`, so its process-wide `SessionDataStore` is empty. Entity lookups miss and the host logs `SLGameMode.hx:558 … not in the datastore`. This is cosmetic: the pawn still spawns and is possessed on both peers.
 
@@ -31,7 +44,7 @@ the tutorial map the new world logs `setting loggedInPlayer …`, `startLogin �
 `Could not log in player … Missing session context`. A listen world entered after login therefore
 carries the session context and the record identity.
 
-## 3. The join-link reply crashes the client after delivery
+## 4. The join-link reply crashes the client after delivery
 
 **State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`; the client reaches case 0, sets `SLLocalPlayer`, calls `connectToServer`, and dies with an unhandled native fault (`Fatal error!`, WER `c0000005`, combase `0x2a46a0`). Six runs: reply delivered 9.7–11.3 s after `URL found`, fatal 1.8–3.2 s later, frame counter frozen at 139 across the reply call stack.
 
@@ -43,7 +56,7 @@ Native `ClientTravel` reaches the same listen server without this path, so the c
 
 **Next step.** Capture a LocalDumps dump and read the faulting frame. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove it.
 
-## 4. No game server exists for the matchmaking paths
+## 5. No game server exists for the matchmaking paths
 
 **State.** `getOpenServer` and `processUrl` both end in a UE client connect to `host:port`. The only peer is a second instance running as a listen host, reached by native `ClientTravel` rather than either appserver reply.
 
