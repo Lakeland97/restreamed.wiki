@@ -134,7 +134,7 @@ GUL_DSUR_HX=1
 GUL_DSUR_HX_TEMPLATE=1
 GUL_DSUR_HX_PURPOSE=game
 GUL_DSUR_HX_TAIL=0
-GUL_IID=devuser
+GUL_HS_MODE=resultdsur
 GUL_IID_TEMPLATE=player
 GUL_IID_TEMPLATE_BLOB=player
 GUL_CTX_PROVIDER_ENUM=1
@@ -142,6 +142,9 @@ GUL_CTX_PROVIDER_IDX=2
 GUL_USER_POLL_DELAY=10
 GUL_M_DRM=3
 ```
+
+`GUL_IID`/`GUL_NAME` pin one identity for single-client fixtures; omit them for per-session names
+(`Player1`, `Player2`, …). The runnable public block is in [Tooling](Tooling#mock_appserverpy).
 
 Entity body `["devuser", "player", {}, null, null, null, ""]`: the empty seventh value forces
 construction of the five `player` components ([Entities](Entities#template-resolution)). The user
