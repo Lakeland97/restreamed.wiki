@@ -33,15 +33,15 @@ carries the session context and the record identity.
 
 ## 3. The join-link reply crashes the client after delivery
 
-**State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`; the client reaches case 0, sets `SLLocalPlayer`, calls `connectToServer`, and dies with an unhandled native fault (`Fatal error!`, WER `c0000005`, combase `0x2a46a0`). Six runs: reply delivered 9.7–11.3 s after `URL found`, fatal 1.8–3.2 s later, frame counter frozen at 139 across the reply call stack.
+**State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`, and a client started with `-RunURL=streamline:/join/game/1` logs `URL found` and then `Fatal error!` about 11 s later. No dump is produced: `procdump` in both exception and termination mode and WER LocalDumps all leave the folder empty, so the faulting instruction is unknown.
 
 Native `ClientTravel` reaches the same listen server without this path, so the crash is not on the local-testing critical path ([Joining](Joining#native-travel-abi)).
 
 **Evidence.** [Matchmaking](Matchmaking#the-join-link-crash); J1–J3 on [PatchIndex](PatchIndex#join-link-crash); none removes the fault.
 
-**Missing.** The faulting instruction. WER reports `combase.dll+0x2a46a0`, so the two Streamline candidates named earlier (`0x14067f4d2`/`d5`, `0x14067de7f`/`8e`) are ruled out by module; `0x14067de73`/`de92` are calls, not the derefs.
+**Missing.** The faulting instruction. One earlier WER record named `combase.dll+0x2a46a0`, but it does not match this repro (no dump), so the Streamline candidates (`0x14067f4d2`/`d5`, `0x14067de7f`/`8e`) are neither confirmed nor excluded.
 
-**Next step.** One second-chance access-violation dump, filtered against the `SetThreadName` first-chance code `0x406D1388`. The dumps collected so far are startup and C++-throw captures, not this crash. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove it.
+**Next step.** Capture the fatal by intercepting the handler, not the process: attach a debugger with first-chance exception handling, or hook the `FatalError` sink. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove it.
 
 ## 4. No game server exists for the matchmaking paths
 
