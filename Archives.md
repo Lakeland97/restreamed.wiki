@@ -36,6 +36,10 @@ No `api.streamote.tv` response was captured; body shapes come from JavaScript fi
 
 Streamote payloads carry no cosmetic ids. Packs resolve client-side: `pack_list` and `getAllCosmeticsInPack` are in the executable; item ids (`item_cos_*`) are assets.
 
+No commerce or entitlement backend is modelled. The official store is gone, so cosmetics are treated
+as owned: the client applies whatever the entity data names, with no purchase check and no store
+round-trip.
+
 | domain | values |
 |---|---|
 | slots | 12 `CosmeticSlot` constructors: AnimatedHat, Beard, Eyewear, Face, Feet, Hair, Hands, Hat, HatHair, Legs, None, Torso |
