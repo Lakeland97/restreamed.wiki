@@ -31,8 +31,9 @@ without a fatal line once the corrected key makes the container return the entit
 That points at the newly-reached creation path (an entity built with null params), not the load. The
 guard-only build survives the same sequence.
 
-**Next step.** Capture that fault, then decide between the singleton identity, the three consumers, and
-the container entry. Item-template creation alone cannot satisfy the reference.
+**Next step.** Return the game's own per-template `getSingleton` entity on a container miss (cached, and
+the one whose components the UI already applied) instead of inserting an entity built with null params;
+that keeps the consumer working without a half-built object. Design under review.
 
 ## 2. The host has no appserver session
 
