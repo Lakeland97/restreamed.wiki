@@ -53,13 +53,20 @@ than the remaining gap justifies.
 
 ## 3. The join-link reply crashes the client after delivery
 
-**State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`, and a client started with `-RunURL=streamline:/join/game/1` logs `URL found` and then `Fatal error!` about 12 s later. The failure is not an unhandled access violation: a first-chance exception handler sees only `KERNELBASE!RaiseException` (thread-name and C++ EH), and neither `procdump` nor WER LocalDumps produces a dump. The game detects the failure itself and enters its fatal path with an empty message.
+**State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`, and a client started with
+`-RunURL=streamline:/join/game/1` logs `URL found` then dies with an empty fatal banner. The banner
+comes from `FWindowsErrorOutputDevice::HandleError`, reading `GErrorHist`, which still holds the PreInit
+default `Fatal error!`: no fatal log or error-history writer ran.
 
-**Evidence.** [Matchmaking](Matchmaking#the-join-link-crash); J1–J3 on [PatchIndex](PatchIndex#join-link-crash); the fatal log pair `=== Critical error: ===` / `Fatal error!`.
+**Finding.** The handler closure's first statement is a `Response:` trace. It is absent in every
+`Success(...)` capture, including one with no payload, and present only in an `Error(...)` run that dies
+later — so the reply dies before the closure body. The `UJoinGame` fields are total and cannot abort;
+the first divergence from the working native travel is the `model.Result` tag, not a URL option.
 
-**Missing.** Where the fatal is raised: the printer, the `FErrorHist` buffer, and the caller that fires with an empty message.
-
-**Next step.** Hook the fatal printer (or read `FErrorHist` at the hook) with a backtrace. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove the fault.
+**Next step.** Run the discriminator: a 5-byte skip of the closure's `Std.string`+trace prologue at
+`0x14067227F`. If it survives, that block is the fault; if not, the closure is never invoked and the
+fault is in the remoting dispatch/deserializer, which needs a dump or a response-consumer hook. All
+handler-side patches are behind the fault and cannot help.
 
 ## 4. No game server exists for the matchmaking paths
 
