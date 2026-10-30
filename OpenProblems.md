@@ -25,14 +25,16 @@ item through the container and fails on the `__singleton__` instance id.
 **Tried.** `__singleton__` is the instanceID `getSingleton` gives the cached entity; the re-resolve asks
 the container for that literal. Changing the consumer to read the templateID is memory-safe, but the
 client exits silently once the container returns an entity — whether that entity is created with
-`createByID` or is the cached `getSingleton` one. Both are built with a zero colour-theme parameter, and
-the consumer dereferences components the clothing template expects to be themed. The guard-only build
-survives the same sequence.
+`createByID` or is the cached `getSingleton` one. The static trace found a null-params dereference in
+the factory (`StringMap.get(NULL)` at `0x14105733C`), so a 116-byte cave rebuilt the wardrobe's
+`{colorTheme: ""}` map and called `getSingleton`; the page opened but the pick still exited the client
+with no fatal. The factory dereference is therefore not the whole story (or the cave's map-call shape
+is wrong). The guard-only build survives the same sequence.
 
-**Next step.** Plumb the item's `colorTheme` into the entity the resolver returns (the UI holds it; the
-container resolver does not see it). This is a multi-site change and larger than the remaining gap
-justifies, so the wardrobe stays at the preview state: pages open, a pick applies the model, a handled
-dialog reports the missing entity.
+**Next step.** Probe `getSingleton` on the pick (params pointer, cache key, returned Result tag) and
+compare with the key `initCosmetics` used at `0x1405FAA36`; without that observation the cave is
+guesswork. Until then the wardrobe stays at the preview state: pages open, a pick applies the model, a
+handled dialog reports the missing entity.
 
 ## 2. The host has no appserver session
 
