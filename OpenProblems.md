@@ -46,9 +46,15 @@ the check alone would equip a null entity.
 
 **Evidence.** `runtime/ALL_COSMETICS.md` §4; `runtime/HOME_MODEL_COSMETICS.md`.
 
-**Next step.** Either make the inventory actually contain the items (the wire shape is a
-`ComponentPropertyDefinition` list, not the template bag — see `ALL_COSMETICS.md` §2), or substitute a
-synthesized entity on a miss (`FUN_1408937C0`, designed but unverified).
+**Why the payload cannot fix it.** `startingItemEntries` is a
+`ComponentPropertyDefinition` array, but component data comes from the client's own template store, the
+entity body has no component-data slot, and nothing consumes the property. More fundamentally, no
+cosmetic template carries the `ItemComponent.inventoryType` the owned enumerator filters on, so an
+inserted cosmetic entity would not be enumerated as owned at all.
+
+**Next step.** A cave that creates the item entity (`FUN_1408937C0`) *and* supplies an `ItemComponent`
+with the right inventory type, or a separate owned-set the enumerator consults. The first cheap check
+is the writer of `DAT_143bc6888` (which type the enumerator asks for).
 
 ## Resolved
 
