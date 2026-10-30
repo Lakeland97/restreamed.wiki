@@ -30,7 +30,8 @@ Working body:
 
 The seventh value controls template resolution (below). It must be a String, not null, because it
 goes through the `StringData` extractor `FUN_14053d960`; the empty string is the safe filler. Values
-appended after the seventh (`GUL_DSUR_HX_TAIL`) cannot supply the hash — use `TAIL=0`.
+appended after the seventh (the appserver's `GUL_DSUR_HX_TAIL`) cannot supply the hash — use
+`TAIL=0`.
 
 The arity was measured, not guessed: append a generous filler of empty strings and the client
 reports `Invalid class data for instance of model.entity.ModelEntity at pos N` instead of `Invalid
@@ -50,8 +51,8 @@ char g`; N minus the known values gives the count. Seven, then `g`
 - The key for the player is its `playerIID`, and the client asks for it **after** `accounts`:
   the observable progression was `accounts not in the datastore` → `devuser not in the datastore`,
   which is a clean confirmation that the first lookup succeeded.
-- `accounts` was never a literal blob key requirement; it was a mock artifact from a two-entry
-  string-table shift ([Protocol](Protocol#string-table)).
+- `accounts` was never a literal blob key requirement; it was an artefact of a two-entry
+  string-table shift in an early reply ([Protocol](Protocol#string-table)).
 
 ## Templates
 
@@ -65,7 +66,7 @@ shared type cache; the decoder finds 1,439 template IDs.
 
 The hashes are **radix strings**, not literal bytes: the payload references node 4040, whose chain is
 `4039:"3"` → `4040:"28fadb2c851af2a4118350bb22021f0756a5a8c"`. A byte search for the hash text
-finds nothing, which is why the first decoder pass missed it.
+finds nothing, so a decoder that searches for the literal string will miss it.
 
 `player`'s five `autoConstruct` definitions:
 
@@ -86,8 +87,8 @@ No template in the asset declares a `ContainerComponent`, and there is no fake-p
 the entity's stored hash (`entity+0x50/+0x58`) with the template's `componentHash`
 (`template+0x28/+0x30`):
 
-- **Equal** → `LAB_140896d08`: return the `Success` constant `DAT_143bc57e0` and **skip component
-  creation**. The entity carries no components.
+- **Equal** → the return block at `0x140896d08`: return the `Success` constant `DAT_143bc57e0` and
+  **skip component creation**. The entity carries no components.
 - **Different or empty** → construct every `autoConstruct` definition from the template and add it
   to the entity.
 
@@ -96,17 +97,20 @@ body cannot carry) or a **non-matching** hash so the template builds the five co
 seventh value is the simplest non-match.
 
 `account`'s template declares only `AccountComponent` with empty `templateData`, so an account
-entity is equally a template matter — push **[DER]** `["<iid>", "account", {}, null, null, null, ""]` and the
-template constructs the component.
+entity is equally a template matter — push **[DER]** `["<iid>", "account", {}, null, null, null, ""]`
+and the template constructs the component. No login path observed so far needs a separate account
+push: the accounts the client reads during `startSession` arrive in the session context
+([Login](Login#session-context)).
 
 ### Component construction
 
 `FUN_1408938f0` resolves one definition: it looks up the class by name, reads the definition's
 `templateData`, and returns a component instance. If the class, definition or `templateData` is
 missing it logs `Type template data not found`, returns **null**, and `FUN_140896730` immediately
-pushes that null and calls its vtable slot `+0x128` — an access violation at address 0 with no named
-error. That is the "Null Function Pointer" crash of R848; it is a content error, not a transport
-error, and it was cleared by using a template ID that exists (R855 retracted the earlier read).
+pushes that null and calls its vtable entry `+0x128` — an access violation at address 0 with no named
+error. That is the "Null Function Pointer" crash: a content error, not a transport error, and it is
+cleared by using a template ID that exists. An earlier reading blamed the transport layer for it and
+was retracted.
 
 `FUN_1410583a0` applies a definition's properties:
 
@@ -151,11 +155,10 @@ Property → field mapping (from the `__SetField` overrides):
 `updatedEntities[i]` is one serialized object, and every element is inflated independently. That
 does **not** make a component a valid element:
 
-- A standalone `AccountComponent` element crashed the push every time, with complete fields
-  (R811, R814).
+- A standalone `AccountComponent` element crashed the push every time, with complete fields.
 - The reason is structural: the consumer's element shape is a DSUR-shaped object whose first field
   is an array and whose string sits at `+0x10/+0x18`; and `ModelEntity` takes its components from
-  the template, not from the wire ([Protocol](Protocol#reply-envelope-two-slots)).
+  the template, not from the wire ([Protocol](Protocol#reply-envelope-two-values)).
 - Inline component instances inside the entity body are also not read: body values 3–7 are the
   StringMap, the guarded value, the event, a count and the hash.
 
@@ -172,31 +175,37 @@ icons  pgsToken  renamedTo  linkedAccount  isSecondaryAccount  overriddenPlayerI
 
 `inventorySize` from an earlier note belongs to a different class. The client validates declared
 field names against the real class, so a declaration with the wrong set fails immediately. `pgsToken`
-and `overriddenPlayerIID` line up with the session fields the mock already serves, which is why an
-account entity was the first content attempt.
+and `overriddenPlayerIID` line up with the session fields the appserver already serves, which is why
+an account entity was the first content attempt.
 
-## Progression
+## How the model was established
 
-| Round | Result |
-|---|---|
-| R807 | branch B accepted end to end; `accounts not in the datastore` |
-| R808–R810 | datastore identified as a named blob store; `AccountComponent` field set |
-| R811, R814 | standalone component elements crash |
-| R812–R816 | components come from the entity's template (`addComponent`), not the wire |
-| R817–R819 | template store identified; a real template ID changes the failure |
-| R825–R830 | pushed templates are the mechanism; field names corrected |
-| R841–R849 | nested property body; construction reaches "Null Function Pointer" |
-| R855 | templated path accepted end to end (the null pointer was a stale default) |
-| R932–R934 | `templates.tplc` decoded; the hash early-return identified |
-| R937–R942 | string-table fix; five components construct; `LoggedIn` |
+The order matters, because each step's failure is what identified the next owner:
 
-## Env surface used to iterate
+1. A branch-B push was accepted end to end; the first observable was
+   `accounts not in the datastore`.
+2. The datastore was identified as a named blob store, and `AccountComponent`'s field set was read
+   from the hxcpp name table.
+3. Standalone component elements crashed the push; components were then traced to the entity's
+   template (`addComponent`), not to the wire.
+4. A real template ID changed the failure. Pushed templates turned out to be the mechanism, and the
+   field names were corrected against the nested property body.
+5. Construction then reached "Null Function Pointer"; the templated path was accepted once the
+   stale default was replaced by a template ID that exists.
+6. `templates.tplc` decoded, giving the hash early-return and the two template extents in the table
+   above.
+7. A string-table fix let the five components construct and the login reach `LoggedIn`.
+
+## Reply knobs of the appserver
+
+`mock_appserver.py` exposes one setting per shape, so a shape change is a restart rather than an
+edit. The ones this page depends on:
 
 | variable | effect |
 |---|---|
 | `GUL_DSUR_B_OPS` | ops that answer branch B |
 | `GUL_DSUR_ENTITIES` | what `updatedEntities` holds (only its length selects the branch) |
-| `GUL_DSUR_HX` | generate branch B from the hxinflate writer |
+| `GUL_DSUR_HX` | generate branch B from the hxInflate writer |
 | `GUL_DSUR_HX_CLASSES` | JSON list of `{class, custom, fields, body}` declarations/instances |
 | `GUL_DSUR_HX_TEMPLATE` | emit the player-template entity |
 | `GUL_DSUR_HX_PURPOSE` | purpose token (`game`) |
@@ -206,10 +215,11 @@ account entity was the first content attempt.
 | `GUL_DSUR_HX_COMPONENT`, `…_CDEF_FIELDS`, `…_CDEF_VALUES` | inline component / definition shapes |
 | `GUL_BLOB_*`, `GUL_TPL_*` | store and template overrides |
 
-Every one of these exists to make a shape change a mock restart instead of a code edit; the number
-of combinations is why several rounds read as bisection.
+## What is observed and what is inferred
 
-## Evidence
-
-`runtime/TPL_PAYLOAD_REPORT.md` §1–§6, `runtime/PLAYER_COMPONENTS.md` §1–§6,
-`runtime/MOCK_OP_COVERAGE.md`, `MODLOG.md` R799–R819, R825–R849, R855, R926–R942, R966.
+The seven-value arity, every offset in the tables, the template extents and hashes, and the failure
+strings are read from the image or from the decoded asset. The `account` entity body is **[DER]**
+from the `account` template; the `player` body and the five-component construction are observed —
+they end in a `LoggedIn` player with a rendered menu. No pushed entity is needed for accounts on
+the observed login path; the session context supplies them
+([Login](Login#session-context)).

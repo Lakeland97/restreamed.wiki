@@ -30,9 +30,11 @@ in-game preview strip, bet points on rounds, voted on rules, and earned packs.
 | S17 | exe strings | `CosmeticSlot` constructors: AnimatedHat, Beard, Eyewear, Face, Feet, Hair, Hands, Hat, HatHair, Legs, None, Torso; `rarity_common`, `rarity_uncommon`, `rarity_rare`; `pack_list`, `getAllCosmeticsInPack`, `item_cos_*` ids | B |
 | S18 | `templates.tplc` decode | `player` template's `defaultCosmetics` (9 ids) and `requiredSlots` (9 values) | B |
 | S19 | `FUN_140632090` | HOME widget takes the **local pawn**; on null logs `No player pawn!` and skips; else binds `ActorRotator+0x18 = pawn` | B |
-| S20 | `runtime/POST_LOGIN_MENU.md` | `showHomeUI` reads the session entity for `AdvancementComponent` only; errors discarded | B |
+| S20 | `showHomeUI` (native) | reads the session entity for `AdvancementComponent` only; errors discarded | B |
 | S21 | exe strings | `CustomizationComponent`, `applyCosmeticsForPlayer`, `cosmeticRepData`, `skinToneRepTID`; pawn `/Game/Blueprints/Pawns/PlayerPawn` | B |
-| S22 | `runtime/EQUIP_COSMETIC_SCHEMA.md` | `equipCosmeticItems` reply is discarded (only the tag is read) | B |
+| S22 | `equipCosmeticItems` call site | reply is discarded (only the tag is read) | B |
+
+`W` = archived web source; `B` = shipped binary or content.
 
 Negative results worth keeping: no GitHub repo or gist implements Streamote; `api.streamote.tv` was
 never archived; the current `streamote.tv` (2025–2026) is an unrelated Vietnamese gambling SEO
@@ -68,7 +70,7 @@ archived web client to the shipped game.
 **No request/response JSON for `api.streamote.tv` exists anywhere.** Every body shape in this
 section is reconstructed from JavaScript field access, not observed. That distinction matters: the
 mock's party/wager/poll replies are a single generic blob precisely because the real shapes are
-unknown.
+unknown ([Tooling](Tooling#mock_appserverpy)).
 
 ## Cosmetics are not a Streamote problem
 
@@ -122,9 +124,10 @@ apply.
 
 The observed symptom is a timing gap, not missing data: `applyCosmetics` runs **once** from
 `startAppServerSessionForDRM` before HOME exists, its `GetPawn() == null` branch is silent and is
-never retried, and the HOME log carries 32× `LogSkinnedMeshComp:Warning: GetSocketByName(): No
-SkeletalMesh for CharacterMesh0`. The seven-value entity already carries enough for a default body
-(`skinTone` + gender via the constructor defaults, empty `equippedCosmetics`).
+never retried, and the HOME log carries 32×
+`LogSkinnedMeshComp:Warning: GetSocketByName(): No SkeletalMesh for CharacterMesh0`. The
+seven-value entity already carries enough for a default body (`skinTone` + gender via the
+constructor defaults, empty `equippedCosmetics`).
 
 Three mock levers exist for a re-push, all opt-in:
 
@@ -134,7 +137,7 @@ Three mock levers exist for a re-push, all opt-in:
 | `GUL_USER_WATCH_STAMP=echo` | answer with the requested stamp, so no update is delivered |
 | `GUL_USER_WATCH_HOLD=<secs>` | hold each watch poll |
 
-R998: the re-push fires too early — the client makes exactly four `postTrackingInfo` calls per login
+The re-push fires too early: the client makes exactly four `postTrackingInfo` calls per login
 (Handshaking, CheckingAuth ×2, …) and there is no later call, so the first post-`LoggedIn` tracking
 reply is the last opportunity.
 
@@ -161,12 +164,6 @@ uses `/_/callback?token=…`. Neither is needed for login or HOME.
    the mock never sends.
 2. Whether a lost/timed-out challenge sets `PlayedTutorial` (derived from the type-2 branch, not
    observed) ([Offline](Offline#one-shot-behaviour)).
-3. Whether the re-push actually restores the mesh; the guest was unreachable for the confirming run.
+3. Whether the re-push actually restores the mesh; the confirming run has not been made.
 4. The real shapes of the wager/poll/bingo JSON. No capture exists; they can only be reconstructed
    from JavaScript, and nothing in the current client flow exercises them.
-
-## Evidence
-
-`runtime/ARCHIVE_RESEARCH.md` §1–§9, `runtime/HOME_MODEL_TRACE.md`,
-`runtime/EQUIP_COSMETIC_SCHEMA.md`, `runtime/TWITCH_AUTH_LEG.md`,
-`runtime/PGS_WATCHER_SCHEMAS.md`, `MODLOG.md` R995–R998.

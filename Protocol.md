@@ -1,8 +1,9 @@
 # Protocol
 
 The appserver speaks **haxe.remoting** over HTTP. The outer stream is the Haxe standard serializer;
-entity payloads carried inside it use **hxInflate**, a fork of that serializer. Everything on this page was either read out of the client's own reader
-functions or accepted by them at least once; the acceptance signal is the client's next error line.
+entity payloads carried inside it use **hxInflate**, a fork of that serializer. Everything on this
+page was either read out of the client's own reader functions or accepted by them at least once;
+the acceptance signal is the client's next error line.
 
 Tags: **[OBS]**, **[DER]**, **[VER]**, **[INF]**, **[UNK]**.
 
@@ -14,9 +15,9 @@ Tags: **[OBS]**, **[DER]**, **[VER]**, **[INF]**, **[UNK]**.
 | Body | `application/x-www-form-urlencoded`, single field `__x` | captured |
 | `__x` value | `na` + serialized argument array + `h` | captured |
 | Headers | `x-haxe-remoting: 1`, `x-hns-clientversion: HNS-release.2.7.31`, `Accept: */*`, UA `game=hns, engine=UE4, version=4.11.2-0+UE4` | captured |
-| Private plane | `/remoting-pvt/<conn>/<op>` + `X-HNS-Auth: Shared-256: <hmac>`; needs `HNS_SHARED_KEY` | `API_SURFACE.md` §2 |
+| Private plane | `/remoting-pvt/<conn>/<op>` + `X-HNS-Auth: Shared-256: <hmac>`; needs `HNS_SHARED_KEY` | `FUN_14056e100`; single `getenv` |
 | Reply | `hxr` + serialized body, `text/plain` | captured |
-| Compression | none by default; body is pass-through. Optional `zlib`/`deflate` framings exist in the mock (`GUL_COMPRESS`) and were not required | `DECOMPILE_NOTES` R2 |
+| Compression | none by default; body is pass-through. Optional `zlib`/`deflate` framings exist in the mock (`GUL_COMPRESS`) and were not required | mock option; no accepted reply used it |
 
 A captured call with one named argument:
 
@@ -33,20 +34,21 @@ The path segment after `remoting` is the connection name (`appserver`, `appserve
 `appserver-config`); the last segment is the op. The client does not sign or checksum the body on
 the public plane.
 
-## Reply envelope: two slots
+## Reply envelope: two values
 
-A remoting reply carries **two serialized values**: an echo slot and the result.
+A remoting reply carries **two serialized values**: an echo value and the result.
 
 ```
-hxr <slot 1> <slot 2>
+hxr <value 1> <value 2>
 ```
 
-- Slot 1 is `n` (null) in every accepted reply. The client reads it and discards it. A `V` type
-  declaration is also accepted here on the handshake path (it pre-fills the session type table).
-- Slot 2 is a `model.Result`: `w…model.Result…Success:1<value>` or `…Error:1<value>` (both
-  constructors take the payload).
+- The first value is `n` (null) in every accepted reply. The client reads it and discards it. A `V`
+  type declaration is also accepted here on the handshake path (it pre-fills the session type
+  table).
+- The second value is a `model.Result`: `w…model.Result…Success:1<value>` or `…Error:1<value>`
+  (both constructors take the payload).
 
-Current mock output for a minimal successful op (`handshake_result_dsur`, generated this pass):
+A minimal accepted reply (the `doHandshake` result):
 
 ```
 nwY12:model.ResultY7:Success:1VY42:appserver.remoting.DataStoreUpdateResponse:i-1:i0:i0:3:Y15:updatedEntitiesY14:entityTypeInfoY9:returnVal:ahY0:oY9:sessionIDY2:s1gg
@@ -55,8 +57,8 @@ nwY12:model.ResultY7:Success:1VY42:appserver.remoting.DataStoreUpdateResponse:i-
 Broken out:
 
 ```
-n                                  slot 1: null echo
-w Y12:model.Result Y7:Success :1   slot 2: enum instance, ctor Success, 1 arg
+n                                  value 1: null echo
+w Y12:model.Result Y7:Success :1   value 2: enum instance, ctor Success, 1 arg
   V Y42:appserver.remoting.DataStoreUpdateResponse
     : i-1 : i0 : i0 : 3 :          base=-1, version=0, custom=0, 3 fields
     Y15:updatedEntities
@@ -67,9 +69,9 @@ w Y12:model.Result Y7:Success :1   slot 2: enum instance, ctor Success, 1 arg
     o Y9:sessionID Y2:s1 g g       returnVal = the context object
 ```
 
-Omitting slot 1 is a hard failure: `LoginGameMode.hx:403: Invalid char` — the client's second read
-steps past the end of the body. Every op that once used a bare `DataStoreUpdateResponse` as the
-whole reply (`startSession`, `checkVersion`, `clientHeartbeat`, `getConfig`, `getOpenServer`,
+Omitting the first value is a hard failure: `LoginGameMode.hx:403: Invalid char` — the client's
+second read steps past the end of the body. Every op that once used a bare `DataStoreUpdateResponse`
+as the whole reply (`startSession`, `checkVersion`, `clientHeartbeat`, `getConfig`, `getOpenServer`,
 `getServerIp`) had this defect and was fixed by wrapping ([Login](Login#handshake-shapes)).
 
 ## Result and DSUR
@@ -86,8 +88,9 @@ whole reply (`startSession`, `checkVersion`, `clientHeartbeat`, `getConfig`, `ge
 
 `FUN_1408ebde0` (`Error`) writes an 8-byte store at `+0x18` that clears `+0x1c`;
 `FUN_1408ebf00` (`Success`) sets `+0x1c = 1`. A consumer reads `[rcx+0x1c]`, `test edx,edx`,
-`jz error`, `dec edx`, `jnz …` — so both the null payload and tag 0 land on the error path
-(`LISTEN_JOIN_STATIC.md` §3.1).
+`jz error`, `dec edx`, `jnz …` — so both the null payload and tag 0 land on the error path. The
+constructors are easy to read in the opposite order; this is the consumer side of the convention
+described in [Architecture](Architecture#2-hxcpp-layer).
 
 `appserver.remoting.DataStoreUpdateResponse` has three fields, in order: `updatedEntities`,
 `entityTypeInfo`, `returnVal`. The branch-B consumer is `FUN_1411f7750`:
@@ -108,7 +111,7 @@ whole reply (`startSession`, `checkVersion`, `clientHeartbeat`, `getConfig`, `ge
 | **A** | `updatedEntities.length < 1` | deliver `Success(returnVal)` unchanged; `entityTypeInfo` is not read |
 | **B** | non-empty | element `[0]`'s inline String (`+0x10/+0x18`) is inflated; entities are pushed into `SessionDataStore`; `returnVal` is **not** delivered |
 
-Two consequences that cost several rounds:
+Two consequences that each cost several attempts:
 
 1. The two branches are mutually exclusive. Op-level selection is therefore required: the mock's
    `GUL_DSUR_B_OPS` list decides per op whether to send a context (A) or entities (B).
@@ -153,13 +156,12 @@ V <name-as-serialized-value> : <base> : <version> : <custom> :
 Strings are `y<len>:<urlencoded>` with `-_.!~*'()` safe (Haxe `urlEncode`). The first occurrence
 enters the response's string table; later occurrences are `R<idx>` back-references in **wire order**.
 
-This is load-bearing. The mock serialized the context payload before the `model.Result`/`Success`
-enum prefix, so the client's table was shifted by two entries: the context's `playerIID`, emitted as
-`R15`, resolved to the literal `accounts`. That produced `accounts not in the datastore` for several
-rounds and a fabricated second "account entity" to compensate (R934–R937). The fix is ordering:
-serialize the enum prefix first, then declarations, then the payload. Both `dsur_branch_b` and
-`handshake_result_dsur` do this now, and the offline assertion checks that the delivered context's
-`playerIID` is `devuser`.
+This is load-bearing. The mock once serialized the context payload before the `model.Result`/
+`Success` enum prefix, so the client's table was shifted by two entries: the context's `playerIID`,
+emitted as `R15`, resolved to the literal `accounts`. That produced `accounts not in the datastore`
+and a fabricated second "account entity" to compensate. The fix is ordering: serialize the enum
+prefix first, then declarations, then the payload. Both `dsur_branch_b` and `handshake_result_dsur`
+do this now, and the offline assertion checks that the delivered context's `playerIID` is `devuser`.
 
 ## hxInflate
 
@@ -252,28 +254,39 @@ constructor resolution is by **name**. The digits after the constructor name are
 `UJoinGame`'s factory writes its arity with a **qword** store at `+0x18`, which zeroes `+0x1c` —
 that is why its tag is 0 rather than a value it sets.
 
-## Progress chain: how the format was established
+## How the format was established
 
-| Round | Finding | Instrument |
-|---|---|---|
-| R792 | two envelopes exist; the bare DSUR is wrong; `startSession` needs `[null][Result]` | client error `Invalid char` |
-| R793 | `entityTypeInfo` is a typeinfo stream; `V` name, then `:`, then base/version/custom/fields | sequential throws |
-| R794 | inner stream alphabet is the hxinflate dialect; needs a header | `unexpected code in typeinfo` |
-| R795 | header is `ZVER3`; payload parsed as a value/IntMap at that stage | `version 0` → cleared, then `Invalid IntMap` |
-| R796 | anon objects are hash-laid-out; element must be a class | `+0x10/+0x18` reads missed |
-| R797 | the pushed value is a stream of `ModelEntity`, not an id→blob map | `ArrayIterator` cast in `FUN_1411f73a0` |
-| R798 | component field names from hxcpp name tables | `AccountComponent`, `PlayerComponent` |
-| R799 | `ModelEntity` layout; declared-class support added to `haxe_ser` | offsets in `FUN_14088e370` |
-| R800 | the element **is** the stream text | `["ZVER3qh"]` behaved differently from `["AAAAqh"]` |
-| R801 | every carrier candidate falsified; needs typed decompile | 6-variant table |
-| R802 | element is DSUR-shaped; stream at `+0x10/+0x18`; both flags 1 | Ghidra disassembly |
-| R803 | format identified as hxInflate; error texts explained | library source vs client ctor |
-| R804 | spec-correct writer accepted; fixed an overwrite bug in the mock | `unexpected code in typeinfo` gone |
-| R805–R806 | body arity = 7, measured by filler | `Invalid class data … at pos 69` |
-| R807 | branch B works end to end; blocker becomes content | `accounts not in the datastore` |
+The format was recovered from the client's own error strings, one wrong shape at a time. Each row
+below is a claim that was falsified, and the error text it produced:
 
-R800's "the element is stringified" was a wrong inference, retracted in R803: the position-0
-character was the element's own content. The corrected model (R802) is the one in the table above.
+- Two reply envelopes exist; a bare `DataStoreUpdateResponse` is wrong, and `startSession` needs
+  `[null][Result]` — client error `Invalid char`.
+- `entityTypeInfo` is a typeinfo stream: `V` name, then `:`, then base/version/custom/fields —
+  established by sequential throws.
+- The inner alphabet is the hxInflate dialect and needs a header — `unexpected code in typeinfo`.
+- The header is `ZVER3`; the payload is a value/IntMap at that stage — `version was 0` cleared,
+  then `Invalid IntMap`.
+- Anonymous objects are hash-laid-out, so the element must be a class — the `+0x10/+0x18` reads
+  missed.
+- The pushed value is a stream of `ModelEntity`, not an id→blob map — the `ArrayIterator` cast in
+  `FUN_1411f73a0`.
+- Component field names come from the hxcpp name tables — `AccountComponent`, `PlayerComponent`.
+- `ModelEntity`'s layout was read at the offsets in `FUN_14088e370`, after declared-class support was
+  added to the serializer.
+- The element **is** the stream text — `["ZVER3qh"]` behaved differently from `["AAAAqh"]`.
+- Every carrier candidate was falsified before the typed disassembly showed the element is
+  DSUR-shaped: the stream sits at `+0x10/+0x18` and both flags are 1.
+- The format was then identified as hxInflate by matching the client's constructor against the
+  library source, which explained the error texts.
+- A spec-correct writer was accepted; a spec-correct writer also exposed an overwrite bug in the
+  mock, whose fix removed `unexpected code in typeinfo`.
+- Body arity is 7, measured by filler — `Invalid class data … at pos 69`.
+- Branch B then worked end to end, and the blocker became content:
+  `accounts not in the datastore`.
+
+One early inference — that the element is "stringified" — was wrong: the position-0 character was
+the element's own content. The corrected model, read from the disassembly, is the one in the table
+above.
 
 ## Minimal correct replies
 
@@ -286,13 +299,13 @@ character was the element's own content. The corrected model (R802) is the one i
 | `processUrl` | `Result.Success(UrlAction.UJoinGame({host,port,party,playerSession,gameSession}))` — all five fields present |
 | any unmodelled op | `Result.Success(empty DSUR)`; the client continues |
 
-`mock_appserver.py` has 17 shape-bearing ops; every other name reaches `UNKNOWN_OP` and gets the
-generic success. That is deliberate: a shape gap only matters when the client reads a field of the
-reply.
+`mock_appserver.py` models 19 ops in `OP_REPLIES`; every other name reaches `UNKNOWN_OP` and gets
+the generic success. That is deliberate: a shape gap only matters when the client reads a field of
+the reply.
 
 ## Evidence
 
-`API_SURFACE.md` §2 (routes/headers), `runtime/PROCESSURL_JOIN.md` §2, §6,
-`runtime/MOCK_OP_COVERAGE.md`, `tools/haxe_ser.py`, `tools/hxinflate.py`,
-`MODLOG.md` R792–R807, R937, `runtime/LISTEN_JOIN_STATIC.md` §3.1 (Result tag convention),
-`runtime/MATCH_START_GATES.md` §2 (replication surface).
+The wire shapes above were captured from the client or accepted by its reader; the token alphabet
+and the version rule come from the client's `Inflater.hx`/`Deflater.hx` counterparts, mirrored in
+the published `tools/haxe_ser.py` and `tools/hxinflate.py`. Addresses are given as VAs in the
+shipped image (see [Architecture](Architecture#1-the-binary) for the file-offset rule).

@@ -19,7 +19,7 @@ HomeMenu → WELCOME modal button → onTutorial/onChallenge
 URL shape for the solo kind: `<mapPath>?variant=solo` (no `?IsHost`, no `?PlayerSessionID`,
 no `?Version`). `StartPlay`'s `Solo` branch compares the net mode against `NM_Standalone`, which a
 standalone travel satisfies — that is why this path needs no `StartPlay` patch, unlike a listen
-host.
+host ([ListenHost](ListenHost#the-startplay-gate)).
 
 Map targets, both present in the pak:
 
@@ -36,10 +36,10 @@ wired from Haxe: the `TutorialGameMode` CDO constructor (`FUN_14080E320`) calls
 `TutorialPlayerStart` actors (not twelve; the name table's 12 includes the class name and
 `Default__TutorialPlayerStart`), in one always-loaded streaming level.
 
-R985's offline-path trace cleared the three native slots that an earlier report suspected
-(`0x1407FFD55`-region helpers): slot 55's cast is guarded, slots 57/71 receive non-null objects on a
-stock launch, and `TutorialGameMode.hx`'s null-ref is unreachable with the shipped classes. The
-mission content is shipped; no mock payload participates.
+Static inspection of the offline path cleared three native call sites in the `0x1407FFD55` region:
+the cast at vtable entry 55 is guarded, entries 57 and 71 receive non-null objects on a stock
+launch, and `TutorialGameMode.hx`'s null-ref is unreachable with the shipped classes. The mission
+content is shipped; no mock payload participates.
 
 ## The WELCOME modal
 
@@ -56,11 +56,10 @@ The PLAY page is a dead end. `HomePlayMenu` has no `hn_play` widget — 0 assets
 — so PLAY's fallback lookup fails and the solo helper is never called. The only other in-map entry
 is the COMPLETED page, which dies with the map.
 
-Suppression, when a clean HOME is wanted:
+Suppression, when a clean HOME is wanted, is a settings file plus one launch argument:
 
 ```
-C:\Users\Public\launch_ns.bat  (modified; backup launch_ns.gul.bak)
--GameUserSettingsINI=C:\Users\Public\tutorial_ini\GameUserSettings.ini
+-GameUserSettingsINI=<dir>\GameUserSettings.ini
 ```
 
 ```ini
@@ -83,7 +82,7 @@ Once `PlayedTutorial` is true:
 - the COMPLETED page exists only inside the map.
 
 So after one tutorial session there is no UI route to another map. The settings flag is the only
-lever; `tools/set_tutorial_false.ps1` clears it (a settings reset).
+lever; clearing it is a settings reset.
 
 Which event writes the flag matters for a reset strategy:
 
@@ -110,7 +109,8 @@ There is no non-UI way to start a solo map.
 - `challenge start` / `tutorial start` are keys in a **Haxe-side table** owned by
   `sl.game.cheats.GameClientCheats` (`DAT_143bc7520`, built by `FUN_140d1b540`), each entry
   `{full-line key, help "cheat", closure}`. There is no `IConsoleManager` command, no `exec`
-  UFUNCTION, and no single-token name for either. a console cannot address a key containing a space.
+  UFUNCTION, and no single-token name for either. A console cannot address a key containing a
+  space.
 - The handlers are real: `FUN_140d1a320` (challenge) and `FUN_140d1ac90` (tutorial) are one-line
   bodies that load the map literal and `call 0x1407A9D30` — byte-verified at `0x140D1A349` and
   `0x140D1ACB9`. The code path works; its entry does not exist.
@@ -120,38 +120,27 @@ There is no non-UI way to start a solo map.
   toggle handler was not located, so "press `~`" is **[UNK]** — and irrelevant, since no command
   exists to type.
 
-Ranking: one click on the WELCOME button remains the best route; the console fallback is unverified
-and not worth a launch of its own. `runtime/CONSOLE_REACHABILITY.md` §5 has the probe recipe if a
-launch is already happening.
+One click on the WELCOME button remains the best route; the console fallback has no entry point to
+bind, so it is not worth pursuing first. The login-side menu is described in [Login](Login#post-login-behaviour).
 
 ## The unrun probe
 
-The offline map load has **never been executed**. `runtime/PROBE_PLAN.md` holds the plan; the
-blockers are not technical:
+The offline map load has **never been executed**. What it needs is not a code change:
 
-- It needs operator authority — one muted, event-watched, rig-locked launch. The hourly "continue
-  the backlog" message from `scripts/autopilot.sh` is explicitly **not** authority.
-- Preconditions: the WELCOME modal must appear (`tools/set_tutorial_false.ps1`), and no past click
-  method has a recorded success. Two methods exist (client-relative widget automation and a native
-  call); both are unproven on this UI.
-- As of 2026-10-30 the guest is also unreachable (SSH refused, `utmctl exec` returns no stdout), so
-  the mute/reset/launch steps cannot be driven from the host.
+- A clean profile with `PlayedTutorial` cleared, so the WELCOME modal appears.
+- A click on the WELCOME button. Two methods have been considered — client-relative widget
+  automation and a native call — and neither has a recorded success on this UI.
+- One run with the client log captured.
 
-Stop conditions and completion signals are in the plan; the expected first failure is a load-time
-crash or a `No player pawn!` line, not a network error.
+A run counts as complete when the travel line appears and either the map stays up or a named
+failure follows. The expected first failure is a load-time crash or a `No player pawn!` line, not a
+network error; the latter belongs to the HOME-model path in
+[Archives](Archives#the-home-model).
 
 ## What "works" means here
 
-The README states offline play works. The basis is static: both maps exist in the pak, both travel
-targets are built by shipped code, the Solo variant is accepted without a patch, and the tutorial's
-game mode and game state are wired by shipped Haxe. What is **not** established by observation is
-that a solo map loads and stays up with the current mock; that is the probe above. Treat "offline
-play works" as derived, not measured.
-
-## Evidence
-
-`runtime/OFFLINE_MAP_DEPENDENCIES.md`, `runtime/OFFLINE_VS_MP_STATIC.md`,
-`runtime/PLAY_BUTTON_GATING.md`, `runtime/CONSOLE_REACHABILITY.md`,
-`runtime/TUTORIAL_GAMESTATE.md`, `runtime/POST_TUTORIAL_ENTRY.md`,
-`OVERNIGHT_RESULTS.md` (tutorial suppression), `MODLOG.md` R948–R952, R969, R971–R973,
-R985–R986 (offline path), R991, R993.
+The project README states offline play works. The basis is static: both maps exist in the pak, both
+travel targets are built by shipped code, the Solo variant is accepted without a patch, and the
+tutorial's game mode and game state are wired by shipped Haxe. What is **not** established by
+observation is that a solo map loads and stays up with the current mock; that is the unrun probe
+above. Treat "offline play works" as derived, not measured.

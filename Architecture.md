@@ -29,14 +29,18 @@ Streamline.exe (UE 4.11.2, x64, monolithic, image base 0x140000000)
 | `.text` | VMA `0x140001000`, raw `0x400` → `file = VA − 0xC00` | section table at file `0x298` |
 | `.rdata` | VMA `0x142CC3000`, raw `0x2CC2200` → `file = VA − 0xE00` | section table, header at `0x2C0` |
 
-The two deltas differ by `0x200`; using the `.text` delta on an `.rdata` string silently produces a
-wrong address. `scripts/va2off.py` is section-aware and is the only sanctioned mapping.
+The two deltas differ by `0x200`. Mapping must be section-aware: using the `.text` delta on an
+`.rdata` string silently produces a wrong address.
 
 The executable is a single image with no server target. The Steam depot contains one binary; there
 is no `StreamlineServer.exe`, no `-server` switch and no `GIsServer` boot path that reaches gameplay
 (see [RuledOut](RuledOut#dedicated-server)).
 
-## 2. hxcpp / Haxe layer
+The client's DRM path needs the executable it starts to carry an identity. The patch injects a
+`FakeID` cave and recomputes the PE checksum; the check itself is file-blind
+([Login](Login#drm)).
+
+## 2. hxcpp layer
 
 Game logic is Haxe compiled ahead of time to C++ by hxcpp. Consequences that shape all analysis:
 
@@ -50,13 +54,14 @@ Game logic is Haxe compiled ahead of time to C++ by hxcpp. Consequences that sha
   text is therefore a precise oracle: a failed parse names the Haxe file and line that threw.
 - **Objects have fixed offsets.** `Dynamic` is 16 bytes (value + type); a class instance stores
   fields positionally after the vtable. `ModelEntity`'s name sits at `+0x10/+0x18` as an inline
-  `hx::String` (`{int length; char* ptr}` in two 8-byte slots). Anonymous objects (`o…g` on the
+  `hx::String` (`{int length; char* ptr}` in two 8-byte words). Anonymous objects (`o…g` on the
   wire) are **hash-laid-out**, so a positional read cannot see their fields — this is why every
   branch-B entity has to be a declared class instance ([Protocol](Protocol#why-the-element-must-be-a-class)).
 - **`Result` is a class, not an enum tag alone.** `model.Result` stores `Error = 0`, `Success = 1`
   at `+0x1c`; `FUN_1408ebde0` (Error) writes an 8-byte store at `+0x18` that clears `+0x1c`, and
-  `FUN_1408ebf00` (Success) sets `+0x1c = 1` explicitly. **[OBS]** Several early reports inverted
-  this; `LISTEN_JOIN_STATIC.md` §3.1 is the corrected reading.
+  `FUN_1408ebf00` (Success) sets `+0x1c = 1` explicitly. **[OBS]** Read from those two
+  constructors; the two are easy to invert, and [Protocol](Protocol#result-and-dsur) pins the
+  consumer side.
 - **The GC is a participant registry, not a tracing stop.** Every thread that enters the Haxe bridge
   is registered permanently and must reach an hxcpp checkpoint to acknowledge a collection. That
   design is the freeze documented in [GC](GC).
@@ -72,9 +77,9 @@ Game logic is Haxe compiled ahead of time to C++ by hxcpp. Consequences that sha
 | `/remoting-pvt` | `appserver-pvt` | `X-HNS-Auth: Shared-256: <hmac>` | server-side ops (`getCurrentIP`, `getServerOptions`, `loadPlayerFromSession`, …) |
 | `/remoting-config` | `appserver-config` | none | `getConfig` |
 
-The private client exists only when `HNS_SHARED_KEY` is set in the environment — a lone `getenv`
-(R989) — and `initialize` creates the private proxy `manager+0x28` only inside `if (param_3)`, where
-`param_3` is `netmode == dedicated` (`FUN_14056e100`). A listen host therefore has **no private
+The private client exists only when `HNS_SHARED_KEY` is set in the environment — a single `getenv`
+in `FUN_14056e100` — and `initialize` creates the private proxy `manager+0x28` only inside
+`if (param_3)`, where `param_3` is `netmode == dedicated`. A listen host therefore has **no private
 proxy**, which is why a private-plane RPC from the host dereferences null instead of sending a
 request ([ListenHost](ListenHost#the-matchover-fatal)).
 
@@ -112,35 +117,24 @@ The game uses stock UE 4.11 replication over `UNetDriver`. Facts that matter:
   bool bSeamless, const FGuid&)`. The Haxe wrapper is `FUN_140bb97b0`.
 - `IpNetDriver` replaces the Steam driver in both processes (`-NOSTEAM` leaves no Steam socket
   backend); the port is 7777.
-- Default net timeouts (60 s) are shorter than a map load under x86 translation, so both processes
-  need `ConnectionTimeout=600` / `InitialConnectTimeout=600` in `IpNetDriver` **and**
+- A map load can exceed the 60 s default, so both processes are configured with
+  `ConnectionTimeout=600` / `InitialConnectTimeout=600` in `IpNetDriver` **and**
   `Engine.NetDriver`.
 
-## 6. Process topology in the lab
+## Local arrangement
 
-```
-macOS host                            Windows 11 ARM VM (UTM, x86 translation)
-├── mock_appserver.py :8096  ←HTTP—   Streamline.exe  (host, listen 7777)
-├── Frida :27042             ←TCP—    Streamline.exe  (client, ClientTravel 127.0.0.1:7777)
-└── runtime/*.log                    C:\Users\Public\game.log, watchdog.log
-```
+Two processes on one machine: the listen host (`Streamline.exe`, listen 7777) and the joining client
+(`ClientTravel 127.0.0.1:7777`), with `mock_appserver.py` serving the HTTP side. Nothing in that
+arrangement is required by the protocol; it is how the observations in this wiki were collected.
 
-- The guest is reached with `utmctl exec`, SSH, or the guest agent; when SSH is down and `utmctl
-  exec` returns no stdout, guest-side work is blocked (recorded 2026-10-30).
-- Probes are muted (`tools/mute_guest.ps1`), event-watched (`scripts/probe_watch.sh`), and hold
-  `runtime/rig.lockdir` — one writer at a time.
-- The client's DRM path needs the executable it starts to carry an identity; the lab injects a
-  `FakeID` cave and recomputes the PE checksum out of hygiene. The check is file-blind
-  ([Login](Login#drm)).
-
-## 7. Where the seam is
+## Where the seam is
 
 Two independent problems remain, and they are in different layers:
 
-1. **Frame rate** — the hxcpp Immix collector, not the network or the game logic. A joined client
-   survives only if a collection's stop-the-world wait is long enough (3000 ms) for a translated
-   thread to reach its checkpoint, and the allocator runs two collections per failed allocation, so
-   a frame costs ~6 s. [GC](GC)
+1. **Frame cost** — the hxcpp Immix collector, not the network or the game logic. A joined client
+   stalls unless a collection's stop-the-world wait is long enough for a thread to reach its
+   checkpoint; the allocator runs two collections per failed allocation. A bounded 3000 ms wait
+   gets through, at a very low frame rate. [GC](GC)
 2. **Match start** — a phase predicate (`checkAllPlayersLoaded`) that is vacuous on an empty player
    array, behind four other gates, one of which is a PIE-only test. [ListenHost](ListenHost#phase-lifecycle)
 
@@ -149,7 +143,6 @@ replication of the phase packet — has been observed working at least once.
 
 ## Evidence
 
-`MODDING_PLAN.md` (build identity), `API_SURFACE.md` (mounts, headers, class inventories),
-`RESEARCH.md` (GameLift/Streamote topology), `runtime/LISTEN_SERVER_STATIC.md` §1,
-`runtime/MATCH_START_GATES.md` §2, `runtime/GC_STALE_ENTRY.md` §1, `runtime/GC_LIVE_THREAD.md` §2,
-`runtime/POST_LOGIN_MENU.md`, `runtime/MOCK_OP_COVERAGE.md` §1–§4.
+Facts on this page come from the shipped image at the addresses above, from the client's own trace
+lines, or from the published tools `tools/haxe_ser.py`, `tools/hxinflate.py` and
+`mock_appserver.py`.
