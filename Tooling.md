@@ -111,3 +111,9 @@ No pytest or game files; discovers `unittest` classes and module-level `test_*` 
 | `test_unknown_op` | generic-success fallback |
 | `test_process_url` | the `processUrl` reply literal and `UrlAction` variant |
 | `test_user_watch_pacing` | user-watch long poll and stamp behaviour |
+
+## Mock identities
+
+The mock allocates one identity per login (`Player1`, `Player2`, …), keyed by the client's session id
+or cookie rather than its address, and keeps it stable across that session's operations. `GUL_IID` and
+`GUL_NAME` pin a fixed value for single-client tests; `GUL_NAME_PREFIX` changes the auto prefix.
