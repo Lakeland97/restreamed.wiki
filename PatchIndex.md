@@ -172,7 +172,7 @@ Revert: restore G1, zero `0x3AB7DE7..0x3AB7DFF`, restore the two header dwords (
 
 | id | purpose | VA | file | original | patch | status |
 |---|---|---|---|---|---|---|
-| J1 | redirect `UrlAction` case 0 (`UJoinGame`) to the `UNoGame` body | table `0x140672E14` | `0x672214` | `EC 24 67 00` (RVA `0x6724EC`) | `3E 2A 67 00` (RVA `0x672A3E`) | proposed; byte-valid |
+| J1 | redirect `UrlAction` case 0 (`UJoinGame`) to the `UNoGame` body | table `0x140672E14` | `0x672214` | `EC 24 67 00` (RVA `0x6724EC`) | `3E 2A 67 00` (RVA `0x672A3E`) | not needed (the reply envelope was the fix) |
 | J2 | skip `connectToServer` | call site | `0x671DE4` | `E8 57 71 13 00` | `90`×5 | refuted (still fatal) |
 | J3 | skip `gotoState(JoiningGame)` | call site | `0x67192D` | `E8 9E AD 00 00` | `90`×5 | refuted (still fatal) |
 
