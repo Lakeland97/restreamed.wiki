@@ -42,7 +42,7 @@ round-trip.
 
 | domain | values |
 |---|---|
-| slots | 12 `CosmeticSlot` constructors: AnimatedHat, Beard, Eyewear, Face, Feet, Hair, Hands, Hat, HatHair, Legs, None, Torso |
+| slots | `CosmeticSlot`, constructor order at `.rdata 0x3AF03A0`: None, Face, Hair, Hat, HatHair, Beard, Eyewear, Torso, Legs, Hands, Feet, Weapon, Boost, Taunt, AnimatedHat. Slot index 1 (Face) is the component tagged `head` |
 | rarities | `rarity_common`, `rarity_uncommon`, `rarity_rare` |
 | player storage | `PlayerCosmeticsComponent.equippedCosmetics` (`EnumValueMap`, `+0x20`), `defaultCosmetics` (`+0x10`), `requiredSlots` (`+0x18`) |
 | inventory | `InventoryComponent`, 7 template properties ([Entities](Entities#component-construction)); `player` template `defaultCosmetics`/`requiredSlots` (9 each) |
