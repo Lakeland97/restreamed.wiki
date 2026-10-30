@@ -95,10 +95,14 @@ R1 keeps the player-state existence and pre-guard checks (`[PS+0x31c]&2`, `[ctrl
 
 | id | purpose | VA | file | original | patch | status |
 |---|---|---|---|---|---|---|
-| L1 | hook the `rewardsComplete` gate to re-enter `WaitingForPlayers` | `0x140CC01C8` | `0xCBF5C8` | `0F 84 CF 05 00 00` | `E9 2F 89 DF 02 90` + 31-byte cave at `0x143AB8AFC` | **applied** — transition works, fatal ~1.6 s later |
+| L1 | hook the `rewardsComplete` gate to re-enter `WaitingForPlayers` | `0x140CC01C8` | `0xCBF5C8` | `0F 84 CF 05 00 00` | `E9 2F 89 DF 02 90` + 31-byte cave at `0x143AB8AFC`, exit `jmp 0x140CC079D` | **applied** — rounds loop, no fatal; M2 not applied |
 | L2 | `.rdata` header for the same cave | header `0x2C0` | `0x2C8` / `0x2E4` | VS `0x00DF5AFC`, chars `0x40000040` | VS `0x00DF5C00`, chars `0x60000040` | **applied** |
 
-The host log after L1 shows `MatchOver → WaitingForPlayers` with the correct `currentPhaseName` and a new `Starting match`, then `LogWindows:Error: === Critical error: ===` with an empty message 1.6 s later. The transition is byte-safe; the fault follows it ([OpenProblems](OpenProblems#2-the-post-match-loop-faults-16-s-after-re-entry)).
+The exit must be `0x140CC079D`, the original `je` target. Jumping to `0x140CC078D` reloads `rbx` and
+`rdi` from slots written after the hook and corrupts the phase manager's `this`. With the correct exit
+the host logs `MatchOver → Showing Awards UI → WaitingForPlayers → Starting match → StartingRound`
+and starts another round; the transition is about 40 s after `MatchOver`. M2 must not be applied:
+`+0x31` is the clock-expiry gate that makes the hook reachable.
 
 ## GC
 
@@ -138,7 +142,7 @@ Only case 0 clobbers `R14`, so redirecting the whole case is safe. J1 is not run
 | class | rows |
 |---|---|
 | applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, R1, C1, C4, C5 |
-| applied, partial | post-match L1, L2 |
+| applied | post-match L1, L2 |
 | applied, no effect on the target problem | M1, G6, H10 |
 | verified on a copy, never run | G8, H14, P5b, S1, J1, R2 |
 | run, no effect on the target problem | G9, G10 |

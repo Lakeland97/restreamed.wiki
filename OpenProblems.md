@@ -14,17 +14,7 @@ Ranked by what blocks a playable two-client match. Each entry gives state, evide
 
 **Risk.** G8/G9 trade stall for heap growth; pages are 32 KiB and the allocator refuses past 65,501 pages ≈ 2.00 GiB.
 
-## 2. The post-match loop faults ~1.6 s after re-entry
-
-**State.** The loop cave (`0x140cc01c8` → `0x143ab8afc`) re-enters `WaitingForPlayers` with the correct `currentPhaseName` and a fresh `Starting match`, then the host dies with an empty `Critical error` 1.6 s later. Without it the host parks at the awards screen.
-
-**Evidence.** Host log: `MatchOver → WaitingForPlayers`, a new `Starting match`, then `LogWindows:Error: === Critical error: ===` with an empty message. Cave bytes and `.rdata` header are L1–L2 on [PatchIndex](PatchIndex#post-match-loop).
-
-**Missing.** The faulting access in the transition window. Candidates: the epilogue using the `MatchOverPhase` instance that `gotoPhase` replaces, or work the skipped MatchOver tail would have done (match-data send, awards UI, shutdown timer).
-
-**Next step.** Defer `gotoPhase` to the end of the tick (flag + call from the phase-manager update) so the `MatchOverPhase` frame is gone before the phase object is replaced.
-
-## 3. The host has no appserver session
+## 2. The host has no appserver session
 
 **State.** The listen process boots straight into `GameCon?listen?IsHost=true?PlayerSessionID=host-1` without a handshake or `startSession`, so its process-wide `SessionDataStore` is empty. Entity lookups miss and the host logs `SLGameMode.hx:558 … not in the datastore`. This is cosmetic: the pawn still spawns and is possessed on both peers.
 
@@ -34,7 +24,7 @@ Ranked by what blocks a playable two-client match. Each entry gives state, evide
 
 **Next step.** None for playability. Skipping the cosmetic use (file `0x7B084F`, `12 05` → `77 09`) removes the log line only.
 
-## 4. The join-link reply crashes the client after delivery
+## 3. The join-link reply crashes the client after delivery
 
 **State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`; the client reaches case 0, sets `SLLocalPlayer`, calls `connectToServer`, and dies with an unhandled native fault (`Fatal error!`, WER `c0000005`, combase `0x2a46a0`). Six runs: reply delivered 9.7–11.3 s after `URL found`, fatal 1.8–3.2 s later, frame counter frozen at 139 across the reply call stack.
 
@@ -46,7 +36,7 @@ Native `ClientTravel` reaches the same listen server without this path, so the c
 
 **Next step.** Capture a LocalDumps dump and read the faulting frame. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove it.
 
-## 5. No game server exists for the matchmaking paths
+## 4. No game server exists for the matchmaking paths
 
 **State.** `getOpenServer` and `processUrl` both end in a UE client connect to `host:port`. The only peer is a second instance running as a listen host, reached by native `ClientTravel` rather than either appserver reply.
 
@@ -64,3 +54,4 @@ Native `ClientTravel` reaches the same listen server without this path, so the c
 | `playerIID` empty; contestants list empty | identity cave (`0x140d46e30` → `0x143ab8b60`) + rebuild at `StartingRound`; keys `host-1`, `DevUser`; `hx:938` gone | [PatchIndex](PatchIndex#contestants--scoring) |
 | No pawn / no possession | both peers hold a non-null pawn at `pc+0x2F8` after the join; `RestartPlayer` logs at level 6, `Possess` logs nothing | [PatchIndex](PatchIndex#pawn--restart) |
 | `Game Session ID is null` | diagnostic only, gates nothing | [ListenHost](ListenHost#phase-lifecycle) |
+| Restart after a match | the phase clock returns `MatchOver` to `WaitingForPlayers`; the next round starts | [ListenHost](ListenHost#the-matchover-fatal) |

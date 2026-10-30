@@ -138,7 +138,32 @@ gotoPhase(MatchOver) → 0x143bc53d0 (+0xe8)
 - S1 `0x14071f5a5` / `0x71e9a5`: `e8 d6 ab 08 00` → `e9 18 00 00 00`, skip manager + proxy call. Alone: flag stays 0, phase stuck.
 - S2 `0x140cc0172` / `0xcbf572`: `ff 90 80 02 00 00` → `90`×6, skip `giveEndOfMatchRewards`.
 
-Field tables: `+0x30` `rewardsComplete`, `+0x31` `m_timeLimitReached`; S2 kills the writer, M2 hides the test, leaving `0x140cc01c8`. S2 + M2: `MatchOver → Showing Awards UI → AppServerManager Initializing …`, alive at the awards screen, no loop. A loop patch is a code cave; natural end = shutdown (`0x140b96e00` `"The host left"`, `0x1407bd890` `NoHostComplete`).
+Field tables: `+0x30` `rewardsComplete`, `+0x31` `m_timeLimitReached`; S2 kills the writer, M2 hides the test. S2 + M2 leaves the host alive at the awards screen and never restarts.
+
+Restarting uses the game's own clock gate instead. `+0x31` is written only at `0x140cc0190`, the
+`+0x108` slot called when the phase clock crosses zero. The `rewardsComplete` branch at
+`0x140cc01c8` is redirected to a 31-byte cave that waits on `getRemainingTime` and then calls
+`gotoPhase(WaitingForPlayers)`:
+
+```
+file 0xCBF5C8  0f 84 cf 05 00 00  ->  e9 2f 89 df 02 90   (jmp cave)
+file 0x3AB7CFC 31-byte cave at VA 0x143AB8AFC:
+   48 8b 4e 28             mov rcx,[rsi+0x28]      ; manager
+   48 85 c9 / je exit
+   80 7e 31 00 / je gate                            ; +0x31 = clock-expired flag
+   48 8b 15 <W4P>          mov rdx,[0x143bc5fc8]
+   48 85 d2 / je exit
+   e8 <gotoPhase>
+ exit: e9 ...              jmp 0x140cc079d          ; the original je target
+```
+
+M2 must **not** be applied: `+0x31` is the expiry gate. The exit must jump to `0x140cc079d`, not
+`0x140cc078d`: the two frame reloads between them read stack slots written after the hook site, and
+using them corrupts `rdi` (the phase manager's `this`) in the same frame. `.rdata` VirtualSize must
+cover the cave (`0xDF5C00`) and Characteristics must gain `MEM_EXECUTE`.
+
+Result: `MatchOver → Showing Awards UI → WaitingForPlayers → Starting match → StartingRound → InRound`,
+repeating, no fatal. The transition is about 40 s after `MatchOver`.
 
 ## Inactivity kick
 
