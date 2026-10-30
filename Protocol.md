@@ -191,3 +191,7 @@ discriminator switched on is at `+0x1c`, written by that constructor's factory.
 
 `UJoinGame`'s factory writes its arity with a **qword** store at `+0x18`, zeroing `+0x1c`; its tag is
 0 rather than a value it sets.
+
+`processUrl` is a public-plane op, so its `Success` payload must be a `DataStoreUpdateResponse` (branch A)
+whose `returnVal` is the `UrlAction`. A bare `Result.Success(UrlAction)` fails the consumer's dyncast
+before the handler and dereferences null.
