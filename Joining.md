@@ -139,3 +139,15 @@ DedicatedServerManager.hx:938: Player DevUser () was not on the contestants list
 C4/C5 remove this ([PatchIndex](PatchIndex#contestants--scoring)).
 
 Related: [ListenHost](ListenHost) · [GC](GC) · [Matchmaking](Matchmaking) · [OpenProblems](OpenProblems)
+
+## After the match
+
+The client follows the host out of a match. Host and client log the same sequence:
+
+```
+host    MatchOver -> WaitingForPlayers -> StartingRound -> InRound
+client  Received phase: MatchOver -> WaitingForPlayers -> StartingRound -> RoundEnding
+```
+
+The match payload at `MatchOver` carries both contestants, one marked `didWin`; phases then replicate
+for the next match without a reconnect.
