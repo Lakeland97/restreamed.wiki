@@ -6,7 +6,7 @@ Second client to a local listen host: `ClientTravel` ABI, the working URL, net t
 
 | path | caller | state |
 |---|---|---|
-| Haxe `connectToServer` | quickmatch (`startQuickMatch`), join link (`UJoinGame`) | needs a UI entry or `-RunURL=`; the quickmatch UI is unreachable ([Matchmaking](Matchmaking#why-the-play-button-is-not-enough)) |
+| Haxe `connectToServer` | quickmatch (`startQuickMatch`), join link (`UJoinGame`) | the join link works from `-RunURL=` when `processUrl` returns the public-plane DSUR envelope; the quickmatch UI is unreachable ([Matchmaking](Matchmaking#why-the-play-button-is-not-enough)) |
 | native `ClientTravel` | in-process call on the game thread | works |
 
 The Haxe path builds `host:port?IsHost=false?TrackingSessionID=…?Source=…?PlayerSessionID=…?Version=…` and calls `FUN_140bb97b0` (the `ClientTravel` wrapper). Hand-built URLs are accepted by the engine and fail pre-login unless the fields arrive another way; the working call passes `?Version=` only and relies on the host's `serverEnvironment=local` and patch set ([ListenHost](ListenHost#the-working-host-patch-set)).
