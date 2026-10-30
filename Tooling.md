@@ -28,7 +28,7 @@ export GUL_NOCL=0
 python3 mock_appserver.py 8096
 ```
 
-The branch-B reply is required: without it `startSession` answers branch A with no entity or
+On Windows use `set GUL_...=...` for the same names. The branch-B reply is required: without it `startSession` answers branch A with no entity or
 template (726 bytes against 1053) and the client cannot seed its datastore. Binds `127.0.0.1` by
 default; `GUL_BIND` overrides. `GUL_BASE` is the address the client uses.
 
