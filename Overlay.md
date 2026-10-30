@@ -1,7 +1,8 @@
 # Overlay
 
-Optional native module (`tools/overlay/` in the repository) that replaces two menu handlers with
-ImGui panels. Not required to play; the game works without it.
+Native module (`tools/overlay/` in the repository) that replaces two menu handlers with ImGui panels
+and makes a native-travel join leave the loading screen. Hosting and HOME work without it; a joining
+client does not.
 
 ## What it hooks
 
@@ -32,6 +33,18 @@ The third and fourth fields are optional player counts; when present the row rea
 
 Selecting a row calls the same native travel the joiner uses (`FUN_14148FA60` with an `FString`,
 `num = len + 1`, zeroed `FGuid`), so the client connects to the chosen host.
+
+## Loading screen
+
+A native-travel join never sets the client's map-loaded flag (`s_mapLoaded`), so the game's per-frame
+tick never calls `closeLoadingScreen` and the `LOADING...` widget stays forever. The overlay arms the
+game's own latch (`setMapLoaded`, `FUN_1407DA770`) eight seconds after the widget appears; the tick then
+closes the screen normally. The joined client renders the live match — round timer, scoreboard, HUD —
+with no fatal.
+
+Calling `closeLoadingScreen` directly instead crashes the render thread
+(`RenderingThread.cpp:682`), and the map-loaded handler's dedicated-server branch is not reached for a
+`Browse` join.
 
 ## Rendering and input
 
