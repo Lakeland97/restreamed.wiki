@@ -22,7 +22,6 @@ local host and joining client.
 | Scoring, round wins | Yes | A finished round records exactly one `didWin` and the payload carries `nPoints` from the player state; a passive match generates no score events, so points stay 0 | [ListenHost](ListenHost#the-matchover-fatal) |
 | MatchOver → awards | Yes | The host reaches the awards UI without a fatal | [ListenHost](ListenHost) |
 | Restart after a match | Yes | The phase clock hands `MatchOver` back to `WaitingForPlayers`; both peers reset and the next round starts | [ListenHost](ListenHost#the-matchover-fatal) |
-| Joined client frame rate | No | The client stalls at the collector handshake; the bounded-wait patch gets through but stays too slow to play | [GC](GC) |
 | Host appserver session | No | The host never logs in, so its entity lookups miss; the visible effect is cosmetic | [ListenHost](ListenHost) |
 | Dedicated server | No | This build ships no server mode | [RuledOut](RuledOut) |
 | Console map entry | No | No `-ExecCmds`, no registered command, and cheats are a Haxe table keyed by strings with spaces | [RuledOut](RuledOut) |

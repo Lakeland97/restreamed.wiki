@@ -2,19 +2,7 @@
 
 Ranked by what blocks a playable two-client match. Each entry gives state, evidence, what is missing, and the next step.
 
-## 1. The joined client stalls in the GC handshake
-
-**State.** A 3000 ms bounded wait with an abort before the mark keeps a joined client alive at seconds per frame; 500 ms freezes and 50 ms produces no ticks within 60 s. Heap environment knobs and a 1 GiB threshold do nothing because the target decision is never reached. G9 (never collect from the target test) and G10 (drop the second collection) were both run and change nothing: the cost stays at ~6 s per frame ([GC](GC#mechanism)).
-
-**Evidence.** The collector's per-entry loop sets `INFINITE` at `0x140534110` before `WaitForSingleObject`; G1–G2 on [PatchIndex](PatchIndex#gc); the 3000 ms immediate is `B8 0B 00 00` at file `0x3AB7DE8`.
-
-**Missing.** Which collector entry pays the cost. G9 and G10 are ruled out; G8 (fixed 1 GiB threshold) is untested.
-
-**Next step.** Hook `0x140534110` and count entries per frame, then choose a cheaper handshake or a different allocation policy. G8 changes when a collection starts, not its cost.
-
-**Risk.** G8/G9 trade stall for heap growth; pages are 32 KiB and the allocator refuses past 65,501 pages ≈ 2.00 GiB.
-
-## 2. The host has no appserver session
+## 1. The host has no appserver session
 
 **State.** The listen host skips login, so its `SessionDataStore` is empty and entity lookups miss;
 `SLGameMode.hx:558` reports it and the visible effect is cosmetic. Contestants come from
@@ -31,7 +19,7 @@ only when the netmode is dedicated, not when a session exists.
 identity cave extended to logged-in records, plus the appserver POST path; that is a larger change
 than the remaining gap justifies.
 
-## 3. The join-link reply crashes the client after delivery
+## 2. The join-link reply crashes the client after delivery
 
 **State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`, and a client started with `-RunURL=streamline:/join/game/1` logs `URL found` and then `Fatal error!` about 11 s later. No dump is produced: `procdump` in both exception and termination mode and WER LocalDumps all leave the folder empty, so the faulting instruction is unknown.
 
@@ -43,7 +31,7 @@ Native `ClientTravel` reaches the same listen server without this path, so the c
 
 **Next step.** Capture the fatal by intercepting the handler, not the process: attach a debugger with first-chance exception handling, or hook the `FatalError` sink. Connect-to-server skip, `gotoState` skip, loading-screen skip and tag-0 redirect all fail to remove it.
 
-## 4. No game server exists for the matchmaking paths
+## 3. No game server exists for the matchmaking paths
 
 **State.** `getOpenServer` and `processUrl` both end in a UE client connect to `host:port`. The only peer is a second instance running as a listen host, reached by native `ClientTravel` rather than either appserver reply.
 
