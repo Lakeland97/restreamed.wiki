@@ -23,17 +23,17 @@ item through the container and fails. Create-on-miss in `FUN_141084C80` only cha
 **Evidence.** `runtime/live/w5_torso.png` (open page), `w5_select.png` (model applied, entity error),
 `w6_select.png` (create-on-miss variant), `runtime/COSMETIC_ENTITY.md`.
 
-**Tried.** `__singleton__` is the instanceID `getSingleton` gives the cached entity, and the apply stores
-it in the slot→id map; the re-resolve then asks the container for that literal. Create-on-miss alone is
-safe but cannot satisfy the literal. Changing the click-path consumer (and the other two) to read the
-templateID is memory-safe — `+0x28` is always the entity's templateID — yet the client exits silently
-without a fatal line once the corrected key makes the container return the entity the cave created.
-That points at the newly-reached creation path (an entity built with null params), not the load. The
-guard-only build survives the same sequence.
+**Tried.** `__singleton__` is the instanceID `getSingleton` gives the cached entity; the re-resolve asks
+the container for that literal. Changing the consumer to read the templateID is memory-safe, but the
+client exits silently once the container returns an entity — whether that entity is created with
+`createByID` or is the cached `getSingleton` one. Both are built with a zero colour-theme parameter, and
+the consumer dereferences components the clothing template expects to be themed. The guard-only build
+survives the same sequence.
 
-**Next step.** Return the game's own per-template `getSingleton` entity on a container miss (cached, and
-the one whose components the UI already applied) instead of inserting an entity built with null params;
-that keeps the consumer working without a half-built object. Design under review.
+**Next step.** Plumb the item's `colorTheme` into the entity the resolver returns (the UI holds it; the
+container resolver does not see it). This is a multi-site change and larger than the remaining gap
+justifies, so the wardrobe stays at the preview state: pages open, a pick applies the model, a handled
+dialog reports the missing entity.
 
 ## 2. The host has no appserver session
 
