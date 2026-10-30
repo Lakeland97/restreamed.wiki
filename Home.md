@@ -17,6 +17,7 @@ local host and joining client.
 | Listen server | Yes | Binds UDP 7777 on `GameCon` and holds `WaitingForPlayers` until a second player exists | [ListenHost](ListenHost) |
 | Second client joins | Yes | `Join succeeded: DevUser`, `Welcomed … BP_TagGameMode_C`; both peers get a pawn | [Joining](Joining) |
 | Round phases | Yes | `WaitingForPlayers → StartingRound → InRound → RoundEnding → AfterRound → flashSale`, replicated to the client | [ListenHost](ListenHost) |
+| Round timer | Yes | `RoundDuration=180` from `DefaultGame.ini`; the phase latch it sets is wired to `gotoPhase(RoundEnding)`, so a two-player round ends on the clock | [ListenHost](ListenHost#what-ends-a-tag-round) |
 | Player identity, contestants | Yes | The identity cave fills `playerIID`; both contestants register and `hx:938` stops | [PatchIndex](PatchIndex#contestants--scoring) |
 | Scoring, round wins | Yes | A finished round records exactly one `didWin` and the payload carries `nPoints` from the player state; a passive match generates no score events, so points stay 0 | [ListenHost](ListenHost#the-matchover-fatal) |
 | MatchOver → awards | Yes | The host reaches the awards UI without a fatal | [ListenHost](ListenHost) |

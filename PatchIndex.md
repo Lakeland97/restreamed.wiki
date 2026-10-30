@@ -91,6 +91,12 @@ C4 + C5 fix identity; C3/C3′ change only the message (`Player DevUser (DevUser
 
 R1 keeps the player-state existence and pre-guard checks (`[PS+0x31c]&2`, `[ctrl+0x4c8]`, existing pawn) and removes only the `*(int32*)(PS+0x468) > 1` appserver-data requirement. After R1 the host reaches `SLGameMode.hx:558: Failed to get entity for player …: not in the datastore` for both players, before any pawn spawn.
 
+## Round timer
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| P1 | wire `m_timeLimitReached` to `gotoPhase(RoundEnding)` | `0x140CBE1B0` | `0xCBD5B0` | `C6 41 30 01 C3` | `E9 28 AA DF 02` + 23-byte cave at `0x143AB8BDD` | **applied** — a two-player round ends at 180 s |
+
 ## Test aids
 
 | id | purpose | VA | file | original | patch | status |

@@ -173,10 +173,27 @@ is `<= 1`: it calls `0x130` at `0x140cbe430`, the predicate `0x140ccf170` resolv
 `gotoPhase(RoundEnding)`.
 
 The duration is live: `DefaultGame.ini` sets `RoundDuration=180` for `SeekTagPhaseManager`, and the
-phase receives it. The flag it latches is dead, though: `+0x108` writes `m_timeLimitReached` at
-`0x140cbe1b0` (`c6 41 30 01 c3`) and `onUpdate` never reads it, so time alone does not end a round.
-A Tag round ends when one contestant remains. A solo host therefore ends a round immediately; two
-idle clients never do.
+phase receives it. The shipped `+0x108` (`0x140cbe1b0`, `c6 41 30 01 c3`) only latches
+`m_timeLimitReached`, and `onUpdate` never reads it, so time alone does not end a round and a round
+ends only when one contestant remains.
+
+Wiring the latch to the transition fixes that. Hook the 5-byte body and tail-jump to the phase's own
+end call:
+
+```
+file 0xCBD5B0  c6 41 30 01 c3  ->  e9 28 aa df 02
+file 0x3AB7DDD 23-byte cave at VA 0x143AB8BDD:
+   c6 41 30 01           mov byte [rcx+0x30],1      ; keep the latch
+   48 8b 41 28           mov rax,[rcx+0x28]         ; phase manager
+   48 8b 15 <RoundEnding> mov rdx,[0x143bc6138]
+   48 89 c1              mov rcx,rax
+   e9 <gotoPhase>        jmp 0x140617710
+```
+
+The body is shared by `InElimRoundPhase`, `InRoundPhase` and `InTagRoundPhase`, so all three modes
+get it. One-shot is structural: the clock stores `remaining - dt` before the call and skips the block
+once it is `<= 0`. Result: `InRound → RoundEnding` at exactly 180 s, then `AfterRound → flashSale →
+StartingRound`, no fatal.
 
 Test aid: raise the threshold to 2 (file `0xCCE7F2`, `01` -> `02`) to make a two-contestant round end
 on the first tick. That is a rig patch, not a fix.
