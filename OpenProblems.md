@@ -37,6 +37,19 @@ than the remaining gap justifies.
 
 **Next step.** None until the client stall is resolved; a dedicated server is closed.
 
+## 6. Equipping a non-default cosmetic fails
+
+**State.** The wardrobe lists all 240 cosmetic ids (`all-cosmetics`), the HOME model is dressed with the
+defaults, but choosing an item that is not in the inventory stops at `Trying to equip unowned item`
+(`0x1405F7CE9`). The equip path resolves the id to an item entity from the inventory array, so skipping
+the check alone would equip a null entity.
+
+**Evidence.** `runtime/ALL_COSMETICS.md` §4; `runtime/HOME_MODEL_COSMETICS.md`.
+
+**Next step.** Either make the inventory actually contain the items (the wire shape is a
+`ComponentPropertyDefinition` list, not the template bag — see `ALL_COSMETICS.md` §2), or substitute a
+synthesized entity on a miss (`FUN_1408937C0`, designed but unverified).
+
 ## Resolved
 
 | item | result | evidence |
