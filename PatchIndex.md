@@ -177,6 +177,38 @@ Revert: restore G1, zero `0x3AB7DE7..0x3AB7DFF`, restore the two header dwords (
 
 Only case 0 clobbers `R14`, so redirecting the whole case is safe. J1 is not run; the fatal is a native fault whose site is unidentified ([Matchmaking](Matchmaking#the-join-link-crash)).
 
+## Loading screen
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| L1 | return from `openLocalLoadingScreen` (never create the widget) | `0x1407DA780` | `0x7D9B80` | `40` | `C3` | **applied** in `play` |
+
+`openLocalLoadingScreen` is the only creator (one `CreateWidget`, one `AddToViewport(…,1000)`, handle at
+`0x143BC5058`); every handle reader null-checks, and `s_mapLoaded` has one native consumer, the per-frame
+tick gate. A native-travel join never arms that flag, so the widget would never be dismissed. Returning
+from the opener removes it entirely; a joined client renders the live match with no fatal. The overlay's
+`ArmMapLoaded` (arm `setMapLoaded`, `FUN_1407DA770`, 8 s after the widget appears) is the runtime
+fallback for an unpatched client. Direct `closeLoadingScreen` (`FUN_1407D9E60`) crashes the render
+thread; calling it at 15 s or 60 s does not help.
+
+## Wardrobe
+
+| id | purpose | VA | file | original | patch | status |
+|---|---|---|---|---|---|---|
+| W1 | skip the per-slot `SetSkeletalMesh(null)` that clears a fresh cosmetic mesh | `0x1405E7BBF` | `0x5E6FBF` | `E8 BC D5 4A 00` | `90 90 90 90 90` | **applied** (`home-model`) |
+| W2 | list every cosmetic id instead of the owned subset | `0x140A84A47` | `0xA83E47` | `E8 E4 6F 03 00` | `E8 D4 FE FF FF` | **applied** (`all-cosmetics`) |
+| W3 | out-of-range clothing pick returns the game's "nothing changed" Result | `0x1405F7C1A` | `0x5F701A` | `48 8B C3 EB 0B` | `E9 FC 0E 4C 03` | **applied** (`all-cosmetics-equip`) |
+| W4 | a selected item with no owned variations applies the entity the UI holds | `0x1405F7CE9` | `0x5F70E9` | `41 83 7C 24 08 00` | `E9 46 0E 4C 03 90` | **applied** (`all-cosmetics-equip`) |
+
+W3/W4 share the 69-byte `.rdata` hole `0x143AB8B1B..0x143AB8B60` (67 bytes used), which the profile maps
+executable. The click handler bounds-checks the clothing index and then fetches the item without
+re-checking, so a stale index null-dereferences at `+0x58`; W3 returns the game's own no-change Result and
+W4 applies `m_items[index]+8` through `0x1405F833E`.
+
+The caves do not open the slot pages. Unpatched and patched clients alike report
+`getSingleton cannot get a null templateID` when a slot is opened, because the page needs an item
+template and entity that the server does not yet supply; see [OpenProblems](OpenProblems).
+
 ## Summary
 
 | class | rows |
