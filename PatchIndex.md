@@ -182,7 +182,7 @@ Only case 0 clobbers `R14`, so redirecting the whole case is safe. J1 is not run
 
 | id | purpose | VA | file | original | patch | status |
 |---|---|---|---|---|---|---|
-| L1 | return from `openLocalLoadingScreen` (never create the widget) | `0x1407DA780` | `0x7D9B80` | `40` | `C3` | **applied** in `play` |
+| LS1 | return from `openLocalLoadingScreen` (never create the widget) | `0x1407DA780` | `0x7D9B80` | `40` | `C3` | **applied** in `play` |
 
 `openLocalLoadingScreen` is the only creator (one `CreateWidget`, one `AddToViewport(…,1000)`, handle at
 `0x143BC5058`); every handle reader null-checks, and `s_mapLoaded` has one native consumer, the per-frame
@@ -221,7 +221,7 @@ collection`: the entity the UI holds is not in the player's container. See
 | class | rows |
 |---|---|
 | applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, R1, C1, C4, C5 |
-| applied | post-match L1, L2 |
+| applied | loop L1/L2, loading LS1 |
 | applied, no effect on the target problem | M1, G6, H10 |
 | verified on a copy, never run | G8, H14, P5b, S1, J1, R2 |
 | run, no effect on the target problem | G9, G10 |
