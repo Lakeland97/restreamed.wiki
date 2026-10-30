@@ -1,8 +1,9 @@
 # Overlay
 
-Native module (`tools/overlay/` in the repository) that replaces two menu handlers with ImGui panels
-and makes a native-travel join leave the loading screen. Hosting and HOME work without it; a joining
-client does not.
+Native module (`tools/overlay/` in the repository) that replaces two menu handlers with ImGui panels.
+It also carries the runtime fallback for a native-travel join that stays on the loading screen. It is
+optional: a client built with the `play` profile (or `--add no_loading_screen`) leaves the screen on its
+own.
 
 ## What it hooks
 
@@ -37,10 +38,11 @@ Selecting a row calls the same native travel the joiner uses (`FUN_14148FA60` wi
 ## Loading screen
 
 A native-travel join never sets the client's map-loaded flag (`s_mapLoaded`), so the game's per-frame
-tick never calls `closeLoadingScreen` and the `LOADING...` widget stays forever. The overlay arms the
-game's own latch (`setMapLoaded`, `FUN_1407DA770`) eight seconds after the widget appears; the tick then
-closes the screen normally. The joined client renders the live match — round timer, scoreboard, HUD —
-with no fatal.
+tick never calls `closeLoadingScreen` and the `LOADING...` widget stays forever. The client build
+(`no_loading_screen`, file `0x7D9B80`) returns from the opener instead, so a `play` client needs
+nothing here. For an unpatched client the overlay arms the game's own latch (`setMapLoaded`,
+`FUN_1407DA770`) eight seconds after the widget appears; the tick then closes the screen normally and
+the client renders the live match with no fatal.
 
 Calling `closeLoadingScreen` directly instead crashes the render thread
 (`RenderingThread.cpp:682`), and the map-loaded handler's dedicated-server branch is not reached for a
