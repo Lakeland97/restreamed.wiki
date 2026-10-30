@@ -16,6 +16,9 @@ python3 tools/patch_client.py --profile list
 `client` is the DRM identity cave, needed by a copy that logs in; `host` is the listen-host set and its
 caves. `--add`/`--drop` compose variants, and `--verify` checks an existing output.
 
+Both outputs were run: the `host` build boots into `WaitingForPlayers`, and the `client` build passes
+the launcher check (`Using DRM: FakeID(restrea1)`) and reaches `LoggedIn`.
+
 ## Offset rules
 
 | section | VMA | raw | delta | rule |
