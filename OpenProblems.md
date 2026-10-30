@@ -24,6 +24,13 @@ Ranked by what blocks a playable two-client match. Each entry gives state, evide
 
 **Next step.** None for playability. Skipping the cosmetic use (file `0x7B084F`, `12 05` → `77 09`) removes the log line only.
 
+The login option is confirmed to populate the player, not only the store. After a `ClientTravel` into
+the tutorial map the new world logs `setting loggedInPlayer …`, `startLogin …`,
+`starting to load player from app server,` with an empty tail, `Setting player ID …`, then
+`Login complete`; a direct `?listen` boot instead ends in
+`Could not log in player … Missing session context`. A listen world entered after login therefore
+carries the session context and the record identity.
+
 ## 3. The join-link reply crashes the client after delivery
 
 **State.** `processUrl` returns `Result.Success(UrlAction.UJoinGame(...))`; the client reaches case 0, sets `SLLocalPlayer`, calls `connectToServer`, and dies with an unhandled native fault (`Fatal error!`, WER `c0000005`, combase `0x2a46a0`). Six runs: reply delivered 9.7–11.3 s after `URL found`, fatal 1.8–3.2 s later, frame counter frozen at 139 across the reply call stack.
