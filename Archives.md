@@ -60,13 +60,17 @@ check; the `cosmetic_nullid` cave routes it to the game's own no-template path. 
 and lists its items.
 
 The selection applies and persists: on the shipped build a pick changes the model and the choice
-follows back through CHARACTER/INVENTORY to HOME. The dialog is the **post-apply refresh**: the UI
-re-resolves the new item through the player's container, which has no entry for the singleton
-(`__singleton__`), so it reports `Entity __singleton__ does not exist in collection` and the client
-stays up. Experimental key/entity variants reach the game's own
-`"Singleton for <id> does not have component <name>"` formatter and fault there; changing the key,
-calling the wrapper, supplying the theme and create-on-miss were all one layer too early. Next: suppress
-the refresh or its error before the formatter — the apply and persistence already work.
+follows back through CHARACTER/INVENTORY to HOME. The dialog is the **post-apply refresh**: the applied
+item is looked up again through the player's container by its instance id. A template singleton's
+instance id is the fixed `__singleton__`, and the container is keyed by instance id and holds no item
+entities, so the lookup reports `Entity __singleton__ does not exist in collection` and the client stays
+up.
+
+A one-byte change makes a singleton's instance id its template id (`0x140894CD5`); the dialog then reads
+`Entity item_cos_torso_1 does not exist in collection`. The key is right and the lookup still misses, so
+the missing piece is the container entry, not the id. Creating that entry on the resolver's miss path
+(`createByID` + `addEntity`, `0x141084D44`) exits the client on the pick. The apply and persistence work;
+the remaining defect is the entry the container never receives.
 
 The neck gap itself is content: the body skin around the neck comes from the torso item, and the default
 `item_cos_torso_2` (punk vest) has none. The only skin torso, `item_cos_torso_1`, is a bare chest, so
