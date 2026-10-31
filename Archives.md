@@ -72,7 +72,7 @@ The neck gap itself is content: the body skin around the neck comes from the tor
 `item_cos_torso_2` (punk vest) has none. The only skin torso, `item_cos_torso_1`, is a bare chest, so
 making it the default changes the outfit rather than adding a neck to the vest. The resolver returns the
 default map value verbatim (no ownership gate), so a swap is technically possible but not a fix; it is
-deferred and recorded in `runtime/NECK_DEFAULT.md`.
+deferred as a cosmetic-only change.
 
 Selecting an item then applies the new model — a skin torso closes the neck gap — and reports
 `Entity __singleton__ does not exist in collection`: the entity the UI holds has no container entry.

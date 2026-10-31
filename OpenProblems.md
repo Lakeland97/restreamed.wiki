@@ -18,8 +18,8 @@ which builds an error. The `cosmetic_nullid` cave takes the game's own no-templa
 **What the dialog is.** After the successful apply, the UI re-resolves the new item through the player's
 container; the container has no entry for the singleton (`__singleton__`), so it returns the error the
 dialog shows. With the experimental key/entity variants the same path crashes inside the game's own
-`"Singleton for <id> does not have component ..."` formatter (R1155–R1165); the shipped build only
-shows the handled dialog. The equipped cosmetic itself is written before that refresh.
+`"Singleton for <id> does not have component ..."` formatter; the shipped build only shows the
+handled dialog. The equipped cosmetic itself is written before that refresh.
 
 **Next step.** Suppress the post-apply refresh (or its error before the formatter) so the equip completes
 silently; the apply and persistence already work. That is a click-path change, not another entity model.
