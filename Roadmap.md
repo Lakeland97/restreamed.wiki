@@ -6,7 +6,8 @@ Two projects are queued. Both build on the working backend and patcher described
 ## An orchestrated stream layer
 
 Streamline was built as two halves: the arena client, and a live layer that watched a Twitch channel
-and turned audience actions into gameplay. The client still carries that half — `sl.game.pgs.PGSManager`,
+and turned audience actions into gameplay. The layer's architecture, endpoints and data paths are on
+[StreamLayer](StreamLayer). The client still carries that half — `sl.game.pgs.PGSManager`,
 `ModVotingManager`, `BettingManager`, `FlashSaleManager`, `BingoManager`, `WagerGame`, the mod
 components (`ModComponent`, `ModGroupComponent`, `PropertyModManager`), `StreamoteUtils`, and the
 endpoint paths `/poll`, `/vote/`, `/chat/say`, `/broadcast` alongside Twitch IRC and the Twitch API.

@@ -30,7 +30,7 @@ local host and joining client.
 
 ## Conventions
 
-[Architecture](Architecture) · [Protocol](Protocol) · [Tooling](Tooling) · [Roadmap](Roadmap)
+[Architecture](Architecture) · [Protocol](Protocol) · [Tooling](Tooling) · [StreamLayer](StreamLayer) · [Roadmap](Roadmap)
 
 Tags: [OBS] observed, [DER] derived, [VER] script-asserted, [INF] inferred, [UNK] unknown,
 [NOT RUN] unexecuted. Addresses are VAs (base `0x140000000`); file offsets and image hash in
