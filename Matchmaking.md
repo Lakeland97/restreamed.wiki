@@ -60,10 +60,19 @@ navigates to the map picker. No `createParty`, `getRegions`, `hostHasJoined`, `g
 `ServerTravel` or `connectToServer` call appears in it.
 
 The Streamote sign-in page that appears on a profile without the role is a widget whose browser leg
-never returns, so the modal waits indefinitely by design: no request, no error. Supplying
-`roles: ["broadcaster"]` in the session data skips it and lands on the map picker.
+never returns, so the modal waits indefinitely by design: no request, no error. The role is read from
+the **PGS user record** the user watcher long-polls (`GET {pgs}users/<id>/updates/<stamp}` →
+`{"users":[{…,"roles":["broadcaster"]}]}`, `SLGameInstance.userWatcher(+0x30).model(+0x8)`); serving
+that key skips the widget and lands on the map picker. With `GUL_USER_WATCH_STAMP=echo` no update is
+delivered, so the role never lands.
 
-Hosting itself is a boot URL (`GameDefaultMap` plus `LocalMapOptions=?game=Tag?listen?IsHost=true`);
+Confirming a map still does not host. `ChooseMapMenu.onStartGame` → `asyncStartGame`
+(`0x1405CBB30`) ends in one of two client travels: the solo branch calls
+`connectToServer(map,"solo")`, and the party branch calls `getServerIp` and then
+`connectToServer("<ip>:<port>","party")` — a client connect to someone else's host. `switchServerMap`
+and `serverTravel` have no call site on that chain, and `?listen` appears nowhere in the executable.
+
+Hosting is therefore a boot URL (`GameDefaultMap` plus `LocalMapOptions=?game=Tag?listen?IsHost=true`);
 the Haxe `connectToServer` builder cannot emit `?listen`, and `switchServerMap` appends only
 `?game=`/`?variant=`.
 
