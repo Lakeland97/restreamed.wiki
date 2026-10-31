@@ -61,13 +61,26 @@ only when the netmode is dedicated, not when a session exists.
 identity cave extended to logged-in records, plus the appserver POST path; that is a larger change
 than the remaining gap justifies.
 
-## 3. A dedicated game server does not exist for the matchmaking paths
+## 3. A host that is not a player
 
-**State.** `getOpenServer` and `processUrl` both end in a UE client connect to `host:port`. The only peer is a second instance running as a listen host, reached by native `ClientTravel` rather than either appserver reply.
+**State.** `getOpenServer` and `processUrl` both end in a UE client connect to `host:port`, and the only
+peer today is a second instance running as a listen host. That works, but it ties a match to one
+person's client.
 
-**Evidence.** [Matchmaking](Matchmaking); the build ships no server mode ([RuledOut](RuledOut#dedicated-server)).
+**Correction.** The build is not without a server idea. It contains
+`sl.appserver.game.DedicatedServerManager` (`getOurURL`, `getIP`, `getEc2Metadata`,
+`sendHostedGameHeartbeat`, `startCheckingOpenParty`, `resetChannelActiveData`), the `NM_DedicatedServer`
+net mode, and a `requires DedicatedServer NetMode` guard on the host admission path. Earlier testing
+showed no simply parsed launch switch that reaches that mode, which is not the same as the mode being
+absent.
 
-**Next step.** None until the client stall is resolved; a dedicated server is closed.
+**Direction.** Two rungs: first make the shipped build run as a server (find the net-mode decision and
+patch or configure it, and supply what the role asks of the appserver — hosted-game heartbeat, open
+party check, server URL); if that is truly closed, reduce the executable to a skeleton host that keeps
+the world, game mode and replication and drops the front end. This is a long-term goal, not a
+next-round fix.
+
+**Evidence.** Dedicated-manager and net-mode strings in the shipped binary; [Matchmaking](Matchmaking).
 
 ## 4. The stream layer is dormant
 

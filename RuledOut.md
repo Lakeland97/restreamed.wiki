@@ -8,7 +8,11 @@ Tested hypotheses and withdrawn claims, with the evidence that closed each.
 
 **Result.** No `-server` switch is parsed. `GIsClient=0`/`GIsServer=1`, a server map as `GameDefaultMap`, and a launch with `IpNetDriver`, `AWS_REGION`, `PUBLIC_IP`, `ServerDefaultMap`, `?game=` all enter `LoginGameMode`; the launch did not bind 7777 and produced no log. A Haxe server flow exists but only the first map reaches it.
 
-**Closed.** No server mode; re-open only for a UE 4.11.2 dedicated-server build.
+**Closed, with a caveat.** No launch switch reached the mode, and the launcher never bound 7777. That
+does not mean the role is absent: the binary carries `DedicatedServerManager` (EC2 metadata, hosted-game
+heartbeat, open-party checks), the `NM_DedicatedServer` net mode and a `requires DedicatedServer NetMode`
+guard. The closed claim is "a stock launch reaches it", not "the build cannot act as a server";
+[OpenProblems](OpenProblems#3-a-host-that-is-not-a-player) now tracks the long-term goal.
 
 ## Console as an entry point
 
