@@ -60,7 +60,9 @@ Two things found while mapping this:
 
 ## The mod catalogue
 
-Twenty-nine templates, in three groups (`mod_group_default`, `mod_group_tag`, `mod_group_bitball`):
+Twenty-nine templates, in three groups that act as per-mode allow-lists (`mod_group_default` 28,
+`mod_group_tag` 22, `mod_group_bitball` 21 — a Tag match offers the 22, which excludes the six
+gameplay-changing mods, and Bitball drops two more). The full set:
 
 ```
 big_head_mode      bonus_bonus        concrete_shoes    crabcore
