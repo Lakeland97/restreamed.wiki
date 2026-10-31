@@ -1,36 +1,26 @@
 # Tooling
 
-Python 3, standard library only, run from the repository root. The tests drive the mock; none starts the game.
+Python 3.9 or newer, standard library only, run from the repository root. The tests drive the mock; none
+starts the game. The index below covers the parts used by the investigation; the public toolset also
+includes `tools/patch_client.py` (byte-verified profiles), `tools/registry_server.py` (server list,
+heartbeats, liveness probes) and `tools/overlay/` (out-of-process UI for unpatched clients).
 
 ## mock_appserver.py
 
 `ThreadingHTTPServer` speaking haxe.remoting (`__x` in, `hxr` + serialized out), logging each request raw and decoded.
 
 ```
-export GUL_BIND=0.0.0.0
-export GUL_BASE=http://127.0.0.1:8096
-export GUL_DSUR_B_OPS=startSession
-export GUL_DSUR_HX=1
-export GUL_DSUR_HX_PURPOSE=game
-export GUL_DSUR_HX_TEMPLATE=1
-export GUL_DSUR_HX_TAIL=0
-export GUL_HS_MODE=resultdsur
-export GUL_CTX_PROVIDER_ENUM=1
-export GUL_CTX_PROVIDER_IDX=2
-export GUL_USER_POLL_DELAY=10
-export GUL_TRACK_DELAY=0
-export GUL_M_DRM=3
-export GUL_IID_TEMPLATE=player
-export GUL_IID_TEMPLATE_BLOB=player
-export GUL_URL_ACTION=join
-export GUL_TRACK_STYLE=result
-export GUL_NOCL=0
 python3 mock_appserver.py 8096
 ```
 
-On Windows use `set GUL_...=...` for the same names. The branch-B reply is required: without it `startSession` answers branch A with no entity or
-template (726 bytes against 1053) and the client cannot seed its datastore. Binds `127.0.0.1` by
-default; `GUL_BIND` overrides. `GUL_BASE` is the address the client uses.
+The working login configuration is built in, so no environment is required: a bare launch answers
+`startSession` with the datastore entity and template (1105 bytes). `GUL_BIND` (default `0.0.0.0`),
+`GUL_BASE` (default `http://127.0.0.1:8096`), `GUL_LOG`, and the reply-shape knobs are documented in the
+module docstring; set any of them to A/B-test an alternative reply. `GUL_BIND=0.0.0.0` listens on every
+interface and the mock has no authentication, so use `GUL_BIND=127.0.0.1` on an untrusted network.
+
+On Windows the same names work with `set`. The branch-B datastore reply is what lets the client seed its
+store; `GUL_DSUR_B_OPS` selects which ops get it, and `GUL_DSUR_HX_TEMPLATE=0` drops the template.
 
 Structure:
 

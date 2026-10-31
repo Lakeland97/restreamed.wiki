@@ -78,5 +78,8 @@ No non-UI way to start a solo map exists.
 ## Running a solo map
 
 Open WELCOME from HOME and pick practice, challenge or tutorial. The map loads locally with no
-server involved. Completing the tutorial sets `PlayedTutorial` (`+0xca`), so it is one-shot until the
-flag is reset. WELCOME is also the only entry: there is no console command and no command-line route.
+server involved. The tutorial behaves as one-shot in practice, but which code sets `PlayedTutorial`
+(`+0xca`) is **[UNK]**: the writer this analysis located sits in `TutorialChallengeEndWidget`
+(`ChallengeGameState`), while the COMPLETED page needs `TutorialGameState`, so the two cannot occur in one
+map. Until that is traced, treat the flag's writer as unknown and the "one-shot" behaviour as observed,
+not explained. WELCOME is also the only entry: there is no console command and no command-line route.

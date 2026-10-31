@@ -5,7 +5,7 @@ reply shapes that reach `LoggedIn`.
 
 ## State machine
 
-`LoginState` instances are interned; the statics below are consecutive 8-byte entries.
+`LoginState` instances are interned. The statics below are 8-byte entries but not contiguous: `0x143bc6a70`, `0x143bc6a80`, `0x143bc6a88`, `0x143bc6a90`, then a gap to `0x143bc6ab0`, `0x143bc6ab8`, `0x143bc6ac0`, `0x143bc6ac8`.
 
 | state | static |
 |---|---|
@@ -126,7 +126,9 @@ trackingID
 
 ## Working configuration
 
-`mock_appserver.py` reply-shape settings:
+These are the mock's built-in defaults, so a bare `mock_appserver.py` already serves them; set any of
+them in the environment to A/B-test an alternative reply. The runnable block lives in
+[Tooling](Tooling#mock_appserverpy).
 
 ```
 GUL_DSUR_B_OPS=startSession
@@ -142,8 +144,6 @@ GUL_CTX_PROVIDER_IDX=2
 GUL_USER_POLL_DELAY=10
 GUL_TRACK_DELAY=0
 GUL_M_DRM=3
-GUL_IID_TEMPLATE=player
-GUL_IID_TEMPLATE_BLOB=player
 GUL_URL_ACTION=join
 GUL_TRACK_STYLE=result
 GUL_NOCL=0

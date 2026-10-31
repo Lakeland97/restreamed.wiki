@@ -78,7 +78,9 @@ running on defaults; wire shapes are in [Protocol](Protocol).
 - Blobs are created by the branch-B entity push (`updatedEntities` + `entityTypeInfo`), not by a
   local factory. `createBlob`/`setBlob` only store caller objects and reject duplicates and nulls.
 - `LocalSessionService` holds the session context at `service+0x10` (`createContext`
-  `FUN_140d36830`, nine fields); `getPlayer` resolves `getLoadedPlayerByIID(playerIID)`.
+  `FUN_140d36830`); its fields are the eight named in [Login](Login#session-context): `m_accounts`,
+  `sessionID`, `m_providerString`, `timeOffset`, `playerIID`, `accountID`, `displayName`, `trackingID`.
+  `getPlayer` resolves `getLoadedPlayerByIID(playerIID)`.
 
 ## Threads
 
