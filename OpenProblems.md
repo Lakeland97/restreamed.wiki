@@ -21,17 +21,20 @@ container for that id; the container is keyed by instance id and holds no item e
 `Entity __singleton__ does not exist in collection`. The equipped cosmetic is written before that
 refresh, which is why it persists.
 
-**The id is not the blocker.** A one-byte change at `0x140894CD5` makes a singleton's instance id its
-template id (the value the rest of the code expects). With it the dialog becomes
-`Entity item_cos_torso_1 does not exist in collection` — the lookup now asks for the right key and still
-misses, so the missing piece is the container entry itself.
+**The id alone is not enough.** A one-byte change at `0x140894CD5` makes a singleton's instance id its
+template id. With it a catalogue item the player does not own reports
+`Entity item_cos_torso_1 does not exist in collection`, while a **starting** item resolves silently:
+picking one of the 48 items the player already owns applies it with no dialog at all. So the lookup is
+correct once the key is the item id, and the remaining failure is that only those 48 items exist in the
+container.
 
-**Supplying the entry.** Creating the entity on a container miss (`createByID` + `addEntity` at the
-resolver's miss path, `0x141084D44`) exits the client on the pick, so that route is out. A server-side
-`container_<player iid>` push is the remaining candidate; the container component's own field names are
-known now (`m_loadedEntities`, `m_numLoadedEntities`, `m_inflaterTypeCache`, and fourteen cache/index
-fields — `container_` is not serialized), but a push that used `container_` was rejected at login with
-`Inflate error: Invalid field:container_`, and the branch-B element consumer expects an entity.
+**Supplying the rest.** Creating the entity on a container miss (`createByID` + `addEntity` at the
+resolver's miss path, `0x141084D44`) exits the client on the pick, so that route is out. The container
+component's serialized fields are known (`m_loadedEntities`, `m_numLoadedEntities`,
+`m_inflaterTypeCache` and fourteen cache/index fields; `container_` is not serialized, which is why a
+push that used it was rejected at login with `Inflate error: Invalid field:container_`). The cleaner
+lever is the player template's `startingItemEntries`, the list that populates the container: extend it
+from 48 to the whole catalogue and every offered item resolves.
 
 **State of the feature.** Applying, persisting and re-opening the wardrobe all work. The open defect is
 one handled dialog with an empty container behind it.
