@@ -101,12 +101,19 @@ and mini-games between rounds. Without it the arena works but the game's identit
   group keeps the original cadence;
 - apply the winner through the existing mod system so the change is real.
 
-**Next step.** Serve the service locally rather than patching the client. The vote flow is
-`ModVotingManager.startVoting` -> `polls/create` -> poll id -> `/poll` (tally) -> `finishVoting` ->
-`m_modVotedFor` -> `IModManager.applyMod`, with `/vote/` carrying audience votes. The service URL is a
-session field (`pgsServerURL`, read from the context object), and the mock already supplies the PGS
-token and player id there, so adding the URL and the poll paths is the shortest route to a working
-vote. `activateRandomMod` is the fallback for a stream that acts without a poll.
+**Next step.** The service legs are already served — the mock answers the PGS session
+(`/games/streamline/active_user`), the user watcher (`/users/<id>/updates/<stamp>`) and `/channels`, and
+the client polls them every few seconds with a bearer token. What is missing is the trigger:
+`startVoting` has **no static caller** — it is invoked through dynamic dispatch, and the surrounding
+fields (`voteOwnerToken`, `isBroadcastingWithoutFlashSale`, `isFlashSaleOwner`) say the broadcasters
+client starts it. Without a broadcaster role nothing calls it, so serving `polls/create` alone changes
+nothing.
+
+The vote flow itself is `startVoting` -> `polls/create` -> poll id -> `/poll` (tally) -> `finishVoting`
+-> `m_modVotedFor` -> `IModManager.applyMod`, with `/vote/` carrying audience votes.
+`activateRandomMod` applies a mod with no poll. A local driver therefore has to either call
+`startVoting`/`activateRandomMod` itself (the `ModVotingManager` instance plus the call convention) or
+stand in for a broadcaster.
 
 ## Resolved
 

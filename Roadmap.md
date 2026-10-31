@@ -25,9 +25,10 @@ The goal is not to bring Twitch back. It is to drive the same machinery locally 
 How it fits together: `ModVotingManager.startVoting` creates a poll through the service, `/poll`
 carries the tally, `finishVoting` records the winner, and `IModManager.applyMod` changes the world
 through `PropertyModManager` (`DurationMod`, `ModStack`) against `ModdableComponent` properties.
-`activateRandomMod` is a one-call path for a stream that acts without a poll. The service base is a
-session field (`pgsServerURL`), and the mock already serves that service's session, user watcher and
-channel legs, so the poll paths are the remaining piece.
+The mock already serves the service's session, user watcher and channel legs; what it cannot do is make
+the client start a vote, because `startVoting` is driven by the broadcaster role and has no caller
+without one. The local driver therefore has to start the vote (`startVoting`, or `activateRandomMod`
+for a poll-free change) and, later, stand in for the audience.
 
 Status: research. See [OpenProblems](OpenProblems) item 4.
 
