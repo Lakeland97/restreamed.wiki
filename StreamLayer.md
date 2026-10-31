@@ -74,6 +74,11 @@ yakety_hill
 ```
 
 Each is a `game_mod_*` template, so a mod is identified by a template id and no new assets are needed.
+Their blueprints differ in what they touch: `floor_is_lava`, `stop_drop_roll`, `sandstorm` and
+`wolf_among_us` ship map or fog actors; `big_head_mode`, `concrete_shoes`, `no_touching`,
+`perpetual_motion`, `pleb` and `pogo` reference the player pawn, and `make_it_rain` / `no_touching` also
+reference the seek pawn. Seventeen of them reference no assets at all and are the natural first candidates
+for a driver test.
 
 ## What a local replacement needs
 
