@@ -70,7 +70,7 @@ The neck gap itself is content: the body skin around the neck comes from the tor
 `item_cos_torso_1` is not in the player's 48 starting items, so making it the default would clear the
 slot instead. The viable default swap is an owned skin-carrying torso
 (`item_cos_torso_promo_rockband_1`) via a resolver cave at `getDefaultCosmeticForSlot`; it is deferred as
-a minor visual and recorded in `runtime/NECK_DEFAULT.md`.
+a minor visual (the unpatched default torso leaves a visible neck gap).
 
 Selecting an item then applies the new model — a skin torso closes the neck gap — and reports
 `Entity __singleton__ does not exist in collection`: the entity the UI holds has no container entry.
