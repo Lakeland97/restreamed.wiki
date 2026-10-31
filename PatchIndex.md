@@ -18,8 +18,8 @@ so the HOME player is dressed; `play` adds the loading-screen fix so a joined cl
 `all-cosmetics` adds the full cosmetic id set and the null-id guard, so every slot page opens and lists
 its items; `all-cosmetics-equip` adds the two selection caves (an out-of-range pick returns the game's
 error instead of faulting, and a selected item with no owned variations applies the entity the UI already
-holds). A completed selection applies the model but still reports the missing `__singleton__` entity in a
-handled dialog. `host` is the listen-host set and its caves. `--add`/`--drop` compose variants, and
+holds) and the item-id fix (W6). An item the player owns then applies with no dialog; an item outside the
+starting set applies and reports the missing container entry in a handled dialog. `host` is the listen-host set and its caves. `--add`/`--drop` compose variants, and
 `--verify` checks an existing output.
 
 Both outputs were run: the `host` build boots into `WaitingForPlayers`, and the `client` build passes
@@ -205,6 +205,7 @@ thread; calling it at 15 s or 60 s does not help.
 | W3 | out-of-range clothing pick returns the game's "nothing changed" Result | `0x1405F7C1A` | `0x5F701A` | `48 8B C3 EB 0B` | `E9 FC 0E 4C 03` | **applied** (`all-cosmetics-equip`) |
 | W4 | a selected item with no owned variations applies the entity the UI holds | `0x1405F7CE9` | `0x5F70E9` | `41 83 7C 24 08 00` | `E9 46 0E 4C 03 90` | **applied** (`all-cosmetics-equip`) |
 | W5 | an empty cosmetic id takes the no-template path instead of `getSingleton` | `0x1405FD47E` | `0x5FC87E` | `4C 8D 4D 58 4C 8D 44 24 40` | `E9 05 73 9B 03 90 90 90 90` | **applied** (`all-cosmetics`, `all-cosmetics-equip`) |
+| W6 | a template singleton's instance id is its templateID, so the post-apply refresh asks for the item instead of `__singleton__` | `0x140894CD5` | `0x8940D5` | `4C 8D 4D 07` | `4C 8D 4D F7` | **applied** (`all-cosmetics-equip`) |
 
 W3/W4 share the 69-byte `.rdata` hole `0x143AB8B1B..0x143AB8B60` (67 bytes used), which the profile maps
 executable. The click handler bounds-checks the clothing index and then fetches the item without
