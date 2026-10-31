@@ -74,6 +74,9 @@ yakety_hill
 ```
 
 Each is a `game_mod_*` template, so a mod is identified by a template id and no new assets are needed.
+Each template also carries its own parameters: a `duration` in seconds (15 to 60), a selection `weight`
+(1 to 4), a `price` in the flash-sale currency (500 to 75,000) and a `bingoGroup` (1 to 4). So a vote can
+be weighted, a sale priced, and an applied mod timed — all from the template, with nothing hard-coded.
 Their blueprints differ in what they touch: `floor_is_lava`, `stop_drop_roll`, `sandstorm` and
 `wolf_among_us` ship map or fog actors; `big_head_mode`, `concrete_shoes`, `no_touching`,
 `perpetual_motion`, `pleb` and `pogo` reference the player pawn, and `make_it_rain` / `no_touching` also
