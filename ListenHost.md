@@ -188,6 +188,13 @@ cover the cave (`0xDF5C00`) and Characteristics must gain `MEM_EXECUTE`.
 Result: `MatchOver → Showing Awards UI → WaitingForPlayers → Starting match → StartingRound → InRound`,
 repeating, no fatal. The transition is about 40 s after `MatchOver`.
 
+## The match payload
+
+`sendMatchData` posts the match result with one `didWin` per finished round: the winning contestant's
+entry is marked from the round outcome. `updateMatchData` copies the player state's score
+(`playerState+0x398`) into `nPoints` before the payload is built, so the score that reaches the payload is
+the one the match tracked. A passive match produces no score events, so `nPoints` stays 0.
+
 ## What ends a Tag round
 
 `InTagRoundPhase.onUpdate` (`0x140cbe1c0`) ends the round only when the game state's contestant count

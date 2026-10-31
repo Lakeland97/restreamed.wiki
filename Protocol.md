@@ -156,7 +156,7 @@ body       one value per field (or hxUnserialize's own reads), then g
 ```
 
 ```
-ZVER3 y4:game V y24:model.entity.ModelEntity i-1 z t :
+ZVER3 y4:game V y24:model.entity.ModelEntity i-1 z t y7:player1 …
 ```
 
 Header, purpose as a serialized value (`y4:game`, or `n`), then `V` for `ModelEntity`,
