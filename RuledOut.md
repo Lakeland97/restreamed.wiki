@@ -114,3 +114,4 @@ The calls span many launches. The RECONNECT button produces the same counts with
 | the empty `colorTheme` map is the problem | the game's own `getSingletonCosmetic` passes `{len 0, ptr 0}` on the pick (R1168) |
 | create-on-miss builds a usable item entity | the created singleton lacks the checked component and the game's `"Singleton for ..."` formatter faults (R1155–R1163) |
 | the wardrobe equip is not recorded | it applies and persists to HOME; only the post-apply refresh shows the error dialog (R1166) |
+| faking the refresh Result removes the dialog | returning `Success([rbp+0x118])` at `0x1405F8A12` kills the client during TORSO navigation (R1169); the slot is not the entity the refresh expects, or its side effects are required |
