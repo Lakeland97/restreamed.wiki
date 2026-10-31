@@ -109,3 +109,8 @@ The calls span many launches. The RECONNECT button produces the same counts with
 | `switchServerMap` is dedicated-only | both branches of `FUN_1407aec30` travel (`0x1407aee69`); the non-equal branch defers the same closure one tick to `UWorld::ServerTravel` |
 | no `Calling players loaded callback` means gate 3 failed | line inside `if (*(this+0x28) != 0)` (`0x140719330`, `je 0x14071940a`), skipped without a callback; gate 5b (`IsPlayInEditor`) was the real blocker |
 | UI automation can drive PLAY/WELCOME | synthetic mouse events missed Slate; coordinates were not client-relative; one attempt opened Quit Game |
+| the wardrobe lookup key is the blocker | changing it to the templateID is memory-safe (`+0x28` is the entity's templateID) but the created entity still fails the component check (R1135/R1162) |
+| calling the `getSingleton` wrapper fixes the selection | ABI-correct (same args as `getSingletonCosmetic`) but the pick still exits (R1151) |
+| the empty `colorTheme` map is the problem | the game's own `getSingletonCosmetic` passes `{len 0, ptr 0}` on the pick (R1168) |
+| create-on-miss builds a usable item entity | the created singleton lacks the checked component and the game's `"Singleton for ..."` formatter faults (R1155–R1163) |
+| the wardrobe equip is not recorded | it applies and persists to HOME; only the post-apply refresh shows the error dialog (R1166) |
