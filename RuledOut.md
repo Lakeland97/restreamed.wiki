@@ -115,3 +115,6 @@ The calls span many launches. The RECONNECT button produces the same counts with
 | create-on-miss builds a usable item entity | the created singleton lacks the checked component and the game's `"Singleton for ..."` formatter faults |
 | the wardrobe equip is not recorded | it applies and persists to HOME; only the post-apply refresh shows the error dialog |
 | faking the refresh Result removes the dialog | returning `Success([rbp+0x118])` at `0x1405F8A12` kills the client during TORSO navigation; the slot is not the entity the refresh expects, or its side effects are required |
+| the singleton id is why the refresh misses | changing it to the template id (`0x140894CD5`) only changes the reported id to `item_cos_torso_1`; the container still has no entry (R1171) |
+| create-on-miss supplies the container entry | `createByID` + `addEntity` at the resolver miss path exits the client on the pick (R1171) |
+| the container push only needs the right field name | the container component deserializer accepts eighteen fields and none is `container_`; the id is set by the caller, and branch-B elements are entities (R1171) |

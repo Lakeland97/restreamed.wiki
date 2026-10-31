@@ -15,14 +15,26 @@ null-id guard the page itself failed with `getSingleton cannot get a null templa
 which builds an error. The `cosmetic_nullid` cave takes the game's own no-template path at
 `0x1405FD47E` for an empty id; it does not fabricate a result.
 
-**What the dialog is.** After the successful apply, the UI re-resolves the new item through the player's
-container; the container has no entry for the singleton (`__singleton__`), so it returns the error the
-dialog shows. With the experimental key/entity variants the same path crashes inside the game's own
-`"Singleton for <id> does not have component ..."` formatter; the shipped build only shows the
-handled dialog. The equipped cosmetic itself is written before that refresh.
+**What the dialog is.** The refresh looks the applied item up again through the player's container
+component. Every template singleton gets the fixed instance id `__singleton__`, so the lookup asks the
+container for that id; the container is keyed by instance id and holds no item entities, so it reports
+`Entity __singleton__ does not exist in collection`. The equipped cosmetic is written before that
+refresh, which is why it persists.
 
-**Next step.** Suppress the post-apply refresh (or its error before the formatter) so the equip completes
-silently; the apply and persistence already work. That is a click-path change, not another entity model.
+**The id is not the blocker.** A one-byte change at `0x140894CD5` makes a singleton's instance id its
+template id (the value the rest of the code expects). With it the dialog becomes
+`Entity item_cos_torso_1 does not exist in collection` — the lookup now asks for the right key and still
+misses, so the missing piece is the container entry itself.
+
+**Supplying the entry.** Creating the entity on a container miss (`createByID` + `addEntity` at the
+resolver's miss path, `0x141084D44`) exits the client on the pick, so that route is out. A server-side
+`container_<player iid>` push is the remaining candidate; the container component's own field names are
+known now (`m_loadedEntities`, `m_numLoadedEntities`, `m_inflaterTypeCache`, and fourteen cache/index
+fields — `container_` is not serialized), but a push that used `container_` was rejected at login with
+`Inflate error: Invalid field:container_`, and the branch-B element consumer expects an entity.
+
+**State of the feature.** Applying, persisting and re-opening the wardrobe all work. The open defect is
+one handled dialog with an empty container behind it.
 
 ## 2. The host has no appserver session
 
