@@ -69,6 +69,28 @@ than the remaining gap justifies.
 
 **Next step.** None until the client stall is resolved; a dedicated server is closed.
 
+## 4. The stream layer is dormant
+
+**State.** The client carries the whole live layer: `sl.game.pgs.PGSManager`, `ModVotingManager`,
+`BettingManager`, `FlashSaleManager`, `BingoManager`, `WagerGame`, the mod components
+(`ModComponent`, `ModGroupComponent`, `PropertyModManager`), `StreamoteUtils`, the endpoint paths
+`/poll`, `/vote/`, `/chat/say`, `/broadcast`, Twitch IRC (`irc.twitch.tv`) and the Twitch API. None of
+it is connected: there is no Twitch login, no stream page and no poll feed, so votes, bets, flash
+sales and mods never start even though the pipeline is present.
+
+**Why it matters.** The "Stream" in Streamline was the mechanic: an audience changed rules, physics
+and mini-games between rounds. Without it the arena works but the game's identity is missing.
+
+**Direction.** Recreate the layer locally rather than resurrecting Twitch:
+
+- vote between rounds in-game, using the client's own voting and mod pipeline;
+- a simulated audience that proposes and votes with a believable spread, so a solo player or a small
+  group keeps the original cadence;
+- apply the winner through the existing mod system so the change is real.
+
+**Next step.** Map the entry points of `ModVotingManager` and the mod manager (how a vote is started,
+tallied and applied), then decide whether the local driver lives in the server or in a client patch.
+
 ## Resolved
 
 | item | result | evidence |
