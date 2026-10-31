@@ -66,11 +66,12 @@ instance id is the fixed `__singleton__`, and the container is keyed by instance
 entities, so the lookup reports `Entity __singleton__ does not exist in collection` and the client stays
 up.
 
-A one-byte change makes a singleton's instance id its template id (`0x140894CD5`); the dialog then reads
-`Entity item_cos_torso_1 does not exist in collection`. The key is right and the lookup still misses, so
-the missing piece is the container entry, not the id. Creating that entry on the resolver's miss path
-(`createByID` + `addEntity`, `0x141084D44`) exits the client on the pick. The apply and persistence work;
-the remaining defect is the entry the container never receives.
+A one-byte change makes a singleton's instance id its template id (`0x140894CD5`). With it, a catalogue
+item the player does not own reports `Entity item_cos_torso_1 does not exist in collection`, while a
+starting item — one of the 48 the player already owns — applies with **no dialog at all**. The lookup is
+right; only those 48 items exist in the container. Creating the missing entry on the resolver's miss path
+(`createByID` + `addEntity`, `0x141084D44`) exits the client on the pick, so the remaining lever is the
+container's own contents: the player template's `startingItemEntries`.
 
 The neck gap itself is content: the body skin around the neck comes from the torso item, and the default
 `item_cos_torso_2` (punk vest) has none. The only skin torso, `item_cos_torso_1`, is a bare chest, so
