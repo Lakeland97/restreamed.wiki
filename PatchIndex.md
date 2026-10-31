@@ -39,6 +39,15 @@ zero `No SkeletalMesh` warnings (was 32) and the HOME character is fully dressed
 
 Section table at file `0x298`; `.rdata` header at `0x2C0`. `.text` virtual size `0x2CC1D95`, ending at VA `0x142CC2D95`; `.rdata` virtual size `0xDF5AFC`, raw `0xDF5C00`, ending at VA `0x143AB8AFC` with a `0x104`-byte raw tail that the GC patches map into.
 
+### Row identifiers are page-local
+
+The `L`/`H`/`W`/`S`/`C` prefixes number rows **per page**, not globally: `L1` is the FakeID cave on this
+page and the post-match loop hook in [ListenHost](ListenHost); `W1` is the wait-for-player rewrite in
+[ListenHost](ListenHost) and the `SetSkeletalMesh(null)` NOP in [Archives](Archives); `S1`/`S2` are the
+MatchOver skips here and source ids in Archives. Cite the page with the id (`PatchIndex L1`,
+`ListenHost W1`) whenever the row could be ambiguous, and give new rows a page-unique prefix rather than
+reusing a number.
+
 ### Executable cave occupancy
 
 Every cave injected by the profiles, by VA range. Ranges are exclusive at the end.
