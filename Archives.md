@@ -59,6 +59,12 @@ build without the guard, produced a handled `getSingleton cannot get a null temp
 check; the `cosmetic_nullid` cave routes it to the game's own no-template path. With it the page opens
 and lists its items.
 
+The selection crash is now explained: the consumer fetches the component at global `0x143BC6888`
+(`ItemComponent`) from the resolved entity, and cosmetic templates never declare it, so the game builds
+`"Singleton for <id> does not have component <name>"` and faults while formatting it. Completing a
+selection needs an inventory/item entity carrying an `ItemComponent` with the cosmetic component
+attached; that is a larger capability than the preview gap justifies.
+
 The neck gap itself is content: the body skin around the neck comes from the torso item, and the default
 `item_cos_torso_2` (punk vest) has none. A skin-carrying torso closes it, but the skin torso
 `item_cos_torso_1` is not in the player's 48 starting items, so making it the default would clear the
