@@ -26,11 +26,11 @@ local host and joining client.
 | Host appserver session | No | The host never logs in, so its entity lookups miss; the visible effect is cosmetic | [ListenHost](ListenHost) |
 | Dedicated server | No | This build ships no server mode | [RuledOut](RuledOut) |
 | Console map entry | No | No `-ExecCmds`, no registered command, and cheats are a Haxe table keyed by strings with spaces | [RuledOut](RuledOut) |
-| Streamote backend | Partial | Archived web only; no captured `api.streamote.tv` traffic, so request and reply shapes are reconstructed | [Archives](Archives) |
+| Streamote / PGS service | Partial | the client's PGS session legs are served locally (active user, user watcher, channels); polls, votes, mods and bets are not implemented, so the stream layer stays dormant | [Roadmap](Roadmap) |
 
 ## Conventions
 
-[Architecture](Architecture) · [Protocol](Protocol) · [Tooling](Tooling)
+[Architecture](Architecture) · [Protocol](Protocol) · [Tooling](Tooling) · [Roadmap](Roadmap)
 
 Tags: [OBS] observed, [DER] derived, [VER] script-asserted, [INF] inferred, [UNK] unknown,
 [NOT RUN] unexecuted. Addresses are VAs (base `0x140000000`); file offsets and image hash in

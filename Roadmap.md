@@ -1,0 +1,58 @@
+# Roadmap
+
+Two projects are queued. Both build on the working backend and patcher described in the
+[README](https://github.com/Lakeland97/restreamed#readme).
+
+## An orchestrated stream layer
+
+Streamline was built as two halves: the arena client, and a live layer that watched a Twitch channel
+and turned audience actions into gameplay. The client still carries that half — `sl.game.pgs.PGSManager`,
+`ModVotingManager`, `BettingManager`, `FlashSaleManager`, `BingoManager`, `WagerGame`, the mod
+components (`ModComponent`, `ModGroupComponent`, `PropertyModManager`), `StreamoteUtils`, and the
+endpoint paths `/poll`, `/vote/`, `/chat/say`, `/broadcast` alongside Twitch IRC and the Twitch API.
+None of it is connected today, which is why the "Stream" in Streamline is missing.
+
+The goal is not to bring Twitch back. It is to drive the same machinery locally and deliberately:
+
+- **In-game voting.** Players vote on the next rule, physics change or mini-game between rounds,
+  using the client's own voting and mod pipeline.
+- **A simulated audience.** An algorithm stands in for the stream: it proposes mods, votes with a
+  believable spread, and keeps the cadence of a live channel so a solo player or a small group still
+  gets the original rhythm.
+- **Real consequences.** Whatever wins is applied through the existing mod system, so physics, rules
+  and mini-games actually change.
+
+How it fits together: `ModVotingManager.startVoting` creates a poll through the service, `/poll`
+carries the tally, `finishVoting` records the winner, and `IModManager.applyMod` changes the world
+through `PropertyModManager` (`DurationMod`, `ModStack`) against `ModdableComponent` properties.
+`activateRandomMod` is a one-call path for a stream that acts without a poll. The service base is a
+session field (`pgsServerURL`), and the mock already serves that service's session, user watcher and
+channel legs, so the poll paths are the remaining piece.
+
+Status: research. See [OpenProblems](OpenProblems) item 4.
+
+## A host that is not a player
+
+Today the host is always a player: the match lives inside somebody's client. That ties the world to
+one person's session and closes when they quit.
+
+The client is not stripped of the idea. It contains a dedicated-server path of its own:
+`sl.appserver.game.DedicatedServerManager` with `getOurURL`, `getIP`, `getEc2Metadata`,
+`sendHostedGameHeartbeat` and `startCheckingOpenParty`, the `NM_DedicatedServer` net mode, and a
+`requires DedicatedServer NetMode` guard on the host admission path. What it does not have is a proven
+way in from a normal launch.
+
+The plan has two rungs, in order:
+
+1. **Make the shipped build run as a server.** Find whether the engine can be put into dedicated mode
+   from this executable (a launch switch, a config value, or a small patch at the net-mode decision),
+   and what the appserver must answer for that role: a hosted-game heartbeat, an open-party check, the
+   server URL. The local mock can supply those.
+2. **If that road is genuinely closed, build a skeleton host.** Reduce the executable to the parts a
+   server needs — world, game mode, replication, no rendering or local player — and run that. The
+   match rules live in the game mode, so a skeleton still needs the game's own code, but not its
+   front end.
+
+Either rung needs the same thing from the backend, which is why the mock comes first.
+
+Status: research. See [OpenProblems](OpenProblems) item 3.
