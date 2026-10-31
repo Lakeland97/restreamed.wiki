@@ -22,21 +22,15 @@ item through the container and fails on the `__singleton__` instance id.
 **Evidence.** `runtime/live/w5_torso.png` (open page), `w5_select.png` (model applied, entity error),
 `w6_select.png` (create-on-miss variant), `runtime/COSMETIC_ENTITY.md`.
 
-**Tried.** `__singleton__` is the instanceID `getSingleton` gives the cached entity; the re-resolve asks
-the container for that literal. Changing the consumer to read the templateID is memory-safe, but the
-client exits silently once the container returns an entity — whether that entity is created with
-`createByID` or is the cached `getSingleton` one. The static trace found a null-params dereference in
-the factory (`StringMap.get(NULL)` at `0x14105733C`), so a 116-byte cave rebuilt the wardrobe's
-`{colorTheme: ""}` map and called `getSingleton`; the page opened but the pick still exited the client
-with no fatal. The factory dereference is therefore not the whole story (or the cave's map-call shape
-is wrong). A variant that calls the wrapper `0x140894E60` (as the game's own `getSingletonCosmetic` does) instead of
-the inner `0x140894B30` was then built and tested: the menu opened reliably, but the tile pick still left
-the screen unchanged and the process exited silently, with no fatal. The wrapper call is ABI-correct but
-does not fix the path; the failure is downstream of the resolver. The guard-only build survives the same
-sequence.
+**Tried.** A lean instrumented run with confirmed navigation (HOME → INVENTORY → CHARACTER → TORSO)
+captured the pick: `click → getSingletonCosmetic (tag 1) → consumer (FUN_140600500) → access violation`
+at an address that is the ASCII bytes `" not hav"`. The consumer dereferences string data as an object
+pointer immediately after the resolver returns — it does not check the resolver's Result tag. So the
+lookup-key, wrapper and entity-creation variants were all one layer too early.
 
-**Next step.** Probe the consumer's step after the resolver returns (and `getSingleton`'s params, cache
-key and Result tag) on the pick; the lookup variant is now refuted, so the fault is downstream of it. Until then the wardrobe stays at the preview state: pages open, a pick applies the model, a
+**Next step.** Log the resolver's Result tag/payload at the consumer (`FUN_140a854a0` /
+`FUN_141084C80` return) and guard the consumer's dereference on Error — a small targeted patch, not
+another lookup variant. Until then the wardrobe stays at the preview state: pages open, a pick applies the model, a
 handled dialog reports the missing entity.
 
 ## 2. The host has no appserver session
