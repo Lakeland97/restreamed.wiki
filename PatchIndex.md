@@ -19,8 +19,10 @@ so the HOME player is dressed; `play` adds the loading-screen fix so a joined cl
 its items; `all-cosmetics-equip` adds the two selection caves (an out-of-range pick returns the game's
 error instead of faulting, and a selected item with no owned variations applies the entity the UI already
 holds) and the item-id fix (W6). An item the player owns then applies with no dialog; an item outside the
-starting set applies and reports the missing container entry in a handled dialog. `host` is the listen-host set and its caves. `--add`/`--drop` compose variants, and
-`--verify` checks an existing output.
+starting set applies and reports the missing container entry in a handled dialog. `host` is the
+listen-host set and its caves; `host-min` is the same byte patches without any cave, which isolates
+the caves from the byte edits. `--add`/`--drop` compose variants, and `--verify` checks an existing
+output.
 
 Both outputs were run: the `host` build boots into `WaitingForPlayers`, and the `client` build passes
 the launcher check (`Using DRM: FakeID(restrea1)`) and reaches `LoggedIn`. `home-model` was run too:
