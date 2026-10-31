@@ -62,16 +62,17 @@ and lists its items.
 The selection applies and persists: on the shipped build a pick changes the model and the choice
 follows back through CHARACTER/INVENTORY to HOME. The dialog is the **post-apply refresh**: the applied
 item is looked up again through the player's container by its instance id. A template singleton's
-instance id is the fixed `__singleton__`, and the container is keyed by instance id and holds no item
-entities, so the lookup reports `Entity __singleton__ does not exist in collection` and the client stays
-up.
+instance id is the fixed `__singleton__`, while the container holds the 48 starting items keyed by item
+id, so the lookup misses and reports `Entity __singleton__ does not exist in collection`; the client
+stays up.
 
 A one-byte change makes a singleton's instance id its template id (`0x140894CD5`). With it, a catalogue
 item the player does not own reports `Entity item_cos_torso_1 does not exist in collection`, while a
 starting item — one of the 48 the player already owns — applies with **no dialog at all**. The lookup is
 right; only those 48 items exist in the container. Creating the missing entry on the resolver's miss path
-(`createByID` + `addEntity`, `0x141084D44`) exits the client on the pick, so the remaining lever is the
-container's own contents: the player template's `startingItemEntries`.
+(`createByID` + `addEntity`, `0x141084D44`) exits the client on the pick, and the container's contents
+come from the game's own `player` template asset rather than from the appserver reply, so the catalogue
+cannot be added from the server.
 
 The neck gap itself is content: the body skin around the neck comes from the torso item, and the default
 `item_cos_torso_2` (punk vest) has none. The only skin torso, `item_cos_torso_1`, is a bare chest, so
@@ -79,11 +80,10 @@ making it the default changes the outfit rather than adding a neck to the vest. 
 default map value verbatim (no ownership gate), so a swap is technically possible but not a fix; it is
 deferred as a cosmetic-only change.
 
-Selecting an item then applies the new model — a skin torso closes the neck gap — and reports
-`Entity __singleton__ does not exist in collection`: the entity the UI holds has no container entry.
-Create-on-miss for item ids turns that into `No serialized type info`, because the requested id is the
-`__singleton__` reference, so the remaining work is resolving that reference, not creating item
-entities.
+Selecting an item then applies the new model — a skin torso closes the neck gap — and the shipped
+`all-cosmetics-equip` profile includes W6, so an owned item resolves and an unowned one reports itself.
+The container is still the 48 starting items; extending it would mean changing the game's template asset
+or creating the missing entities in the client, and the one creation site tried exits the client.
 
 | domain | values |
 |---|---|

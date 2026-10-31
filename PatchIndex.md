@@ -217,9 +217,9 @@ W5 opens the slot pages. The preview apply walks every equipped slot, including 
 takes the game's own no-template path for that case (cave at `0x143FB4788`, in the `.pdata` tail, which
 the profile also maps executable).
 
-Selecting an item applies the new model, then reports `Entity __singleton__ does not exist in
-collection`: the entity the UI holds is not in the player's container. See
-[OpenProblems](OpenProblems).
+Selecting an item applies the new model. W6 then decides what follows: the item the player owns applies
+with no dialog, one outside the starting set reports `Entity <item> does not exist in collection` because
+the inventory holds the 48 starting items. See [OpenProblems](OpenProblems).
 
 ## Summary
 
