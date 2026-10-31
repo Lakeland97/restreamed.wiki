@@ -59,18 +59,20 @@ build without the guard, produced a handled `getSingleton cannot get a null temp
 check; the `cosmetic_nullid` cave routes it to the game's own no-template path. With it the page opens
 and lists its items.
 
-The selection crash is now localized: the consumer fetches the component **"Clothing"** (global
-`0x143BC6888` is a Haxe String "Clothing") from the resolved entity; when it is absent the game builds
-`"Singleton for <id> does not have component Clothing"` and faults while formatting it. Clothing
-templates do declare `ClothingComponent`, so the entity the consumer resolved is not the
-clothing-templated singleton — the next question is the entity identity/cache key, not the template.
+The selection applies and persists: on the shipped build a pick changes the model and the choice
+follows back through CHARACTER/INVENTORY to HOME. The dialog is the **post-apply refresh**: the UI
+re-resolves the new item through the player's container, which has no entry for the singleton
+(`__singleton__`), so it reports `Entity __singleton__ does not exist in collection` and the client
+stays up. Experimental key/entity variants reach the game's own
+`"Singleton for <id> does not have component <name>"` formatter and fault there; changing the key,
+calling the wrapper, supplying the theme and create-on-miss were all one layer too early. Next: suppress
+the refresh or its error before the formatter — the apply and persistence already work.
 
 The neck gap itself is content: the body skin around the neck comes from the torso item, and the default
-`item_cos_torso_2` (punk vest) has none. A skin-carrying torso closes it, but the skin torso
-`item_cos_torso_1` is not in the player's 48 starting items, so making it the default would clear the
-slot instead. The viable default swap is an owned skin-carrying torso
-(`item_cos_torso_promo_rockband_1`) via a resolver cave at `getDefaultCosmeticForSlot`; it is deferred as
-a minor visual (the unpatched default torso leaves a visible neck gap).
+`item_cos_torso_2` (punk vest) has none. The only skin torso, `item_cos_torso_1`, is a bare chest, so
+making it the default changes the outfit rather than adding a neck to the vest. The resolver returns the
+default map value verbatim (no ownership gate), so a swap is technically possible but not a fix; it is
+deferred and recorded in `runtime/NECK_DEFAULT.md`.
 
 Selecting an item then applies the new model — a skin torso closes the neck gap — and reports
 `Entity __singleton__ does not exist in collection`: the entity the UI holds has no container entry.
