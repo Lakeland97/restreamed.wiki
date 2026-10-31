@@ -32,6 +32,22 @@ GameNetDriver IpNetDriver_0 IpNetDriver listening on port 7777
 
 `isHost` writer `FUN_140d43140`: option `IsHost` `0x142eaa2f0` (read `0x140d43178`) → `+0x30` (`0x140d431a5`, `88 43 30`); `0x140b83429`–`0x140b8342f` is PIE-gated, dead. `GetGameLoginOptions: {}` = `SLLocalPlayer.extraLoginOptions` (`+0xa0`), a distinct map; a direct listen boot carries options only in the boot URL.
 
+## Game-mode aliases
+
+The listen URL's `?game=` token is a `GameModeClassAliases` short name from the shipped
+`DefaultGame.ini` (also `DefaultGame_Shared.ini`):
+
+| short name | game mode class |
+|---|---|
+| `Tag` | `/Game/Blueprints/Modes/BP_TagGameMode.BP_TagGameMode_C` |
+| `FreeForAll` | `/Game/Blueprints/Modes/BP_SeekGameMode.BP_SeekGameMode_C` |
+| `Elimination` | `/Game/Blueprints/Modes/BP_ElimGameMode.BP_ElimGameMode_C` |
+| `Bitball` | `/Game/Blueprints/Modes/BP_BitballGameMode.BP_BitballGameMode_C` |
+
+There is no `Seek` alias: `?game=Seek` fails with `Failed to find object 'Class None.Seek'` and the
+world falls back to the default game mode. The stream phases (`BettingPhase`,
+`EnteringFlashSalePhase`, `FlashSalePhase`) belong to `FreeForAll`.
+
 ## The working host patch set
 
 `.text` file = VA − `0xC00`; `.rdata` file = VA − `0xE00`. Recompute the PE checksum after any edit ([Login](Login#the-pe-checksum)).
