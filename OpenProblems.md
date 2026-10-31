@@ -2,32 +2,27 @@
 
 Ranked by what blocks a playable two-client match. Each entry gives state, evidence, what is missing, and the next step.
 
-## 1. A wardrobe selection cannot be recorded
+## 1. A wardrobe selection shows an error dialog after applying
 
 **State.** A client on `all-cosmetics-equip` opens CHARACTER and a slot: the grid lists 18 items per
-page (page 1/4 for TORSO) with previews and the model on the right. Picking a torso applies the new model
-at once, then the shipped build reports `Entity __singleton__ does not exist in collection` in a handled
-dialog; the client stays up and the pick is not recorded. Before the null-id guard the page itself failed
-with `getSingleton cannot get a null templateID`.
+page (page 1/4 for TORSO) with previews and the model on the right. Picking an item applies it
+immediately, the choice persists (it follows back through CHARACTER/INVENTORY to HOME), and a handled
+dialog reports `Entity __singleton__ does not exist in collection`. The client stays up. Before the
+null-id guard the page itself failed with `getSingleton cannot get a null templateID`.
 
 **Why the page failed.** The preview apply looks up every equipped slot, including one whose id is empty.
 `FUN_1405E9A50` lacks the non-empty guard its sibling paths have, so the empty id reaches `getSingleton`,
 which builds an error. The `cosmetic_nullid` cave takes the game's own no-template path at
 `0x1405FD47E` for an empty id; it does not fabricate a result.
 
-**Where the experimental fixes stop.** With confirmed navigation and a lean probe, the pick was captured
-as `click → getSingletonCosmetic (Success ×2) → FUN_140600500 → access violation`. `FUN_140600500` is the
-**error reporter** (its entry formats a Haxe String), and the fault address is inside the game's
-`"Singleton for <id> does not have component <name>"` message. Hooks on the component check
-(`0x140894530` called from `getSingleton`'s check) and on the named fetch never fired: the singleton
-created for the resolver is missing the component the check wants, and the error formatter then faults
-while building the message. Changing the lookup key, calling the wrapper, supplying a theme map (even
-with a non-null empty-string pointer) and create-on-miss were all one layer too early.
+**What the dialog is.** After the successful apply, the UI re-resolves the new item through the player's
+container; the container has no entry for the singleton (`__singleton__`), so it returns the error the
+dialog shows. With the experimental key/entity variants the same path crashes inside the game's own
+`"Singleton for <id> does not have component ..."` formatter (R1155–R1165); the shipped build only
+shows the handled dialog. The equipped cosmetic itself is written before that refresh.
 
-**Next step.** Complete the entity model: the resolver needs an entity that actually carries the checked
-cosmetic component (the creation/params/template path), not another key or wrapper change. That is a
-larger change than the preview gap justifies, so the preview state stands: pages open, a pick applies
-the model, and the error path follows.
+**Next step.** Suppress the post-apply refresh (or its error before the formatter) so the equip completes
+silently; the apply and persistence already work. That is a click-path change, not another entity model.
 
 ## 2. The host has no appserver session
 
