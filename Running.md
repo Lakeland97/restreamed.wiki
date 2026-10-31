@@ -51,7 +51,7 @@ python3 mock_appserver.py 8096
 
 The working configuration is built in. Set `GUL_BASE` to the address the clients use; binding
 `0.0.0.0` exposes an unauthenticated server, so keep it on loopback unless the network is trusted. The
-request log is `runtime/mock_appserver.log` and is the first place to look when a join fails.
+mock's request log is the first place to look when a join fails.
 
 ## 5. Launch order
 
