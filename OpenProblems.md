@@ -6,8 +6,9 @@ Ranked by what blocks a playable two-client match. Each entry gives state, evide
 
 **State.** A client on `all-cosmetics-equip` opens CHARACTER and a slot: the grid lists 18 items per
 page (page 1/4 for TORSO) with previews and the model on the right. Picking an item applies it
-immediately, the choice persists (it follows back through CHARACTER/INVENTORY to HOME), and a handled
-dialog reports `Entity __singleton__ does not exist in collection`. The client stays up. Before the
+immediately and the choice persists (it follows back through CHARACTER/INVENTORY to HOME). An item the
+player owns applies with no dialog; an item outside the player's starting set applies and then reports
+`Entity <item> does not exist in collection` in a handled dialog. The client stays up. Before the
 null-id guard the page itself failed with `getSingleton cannot get a null templateID`.
 
 **Why the page failed.** The preview apply looks up every equipped slot, including one whose id is empty.

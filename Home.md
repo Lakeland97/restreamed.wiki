@@ -12,7 +12,7 @@ local host and joining client.
 | DRM / launcher identity | Yes | Injected `FakeID(restrea1)` cave; client logs `Using DRM: FakeID(restrea1)` | [Login](Login) |
 | Login, session, entity | Yes | `Handshaking → … → LoggedIn`; branch-B `startSession` carries the `ZVER3` type cache and a 7-value `ModelEntity` | [Login](Login) |
 | HOME menu | Yes | per-session player name, PLAY, STREAM SETUP, INVENTORY; the tutorial popup is suppressed by the played flag | [Login](Login) |
-| HOME player model | Yes | dressed with the default cosmetic set (`home-model`). With `all-cosmetics-equip` the wardrobe pages open, a selection applies and persists (it follows to HOME), and a handled "missing singleton entity" dialog reports the post-apply refresh | [Archives](Archives) |
+| HOME player model | Yes | dressed with the default cosmetic set (`home-model`). With `all-cosmetics-equip` the wardrobe pages open, a selection applies and persists (it follows to HOME); an item the player owns applies silently, and an item outside the starting set reports the missing container entry in a handled dialog | [Archives](Archives) |
 | Practice, challenge, tutorial | Yes | Local `ClientTravel ?variant=solo` from the WELCOME panel; the tutorial is one-shot until its played flag is reset | [Offline](Offline) |
 | Matchmaking replies | Partial | `getOpenServer` returns a typed `OSServer`; a server-sent join URL now reaches the handler and travels to the returned host, given the public-plane `DataStoreUpdateResponse` envelope | [Matchmaking](Matchmaking) |
 | Listen server | Yes | Binds UDP 7777 on `GameCon` and holds `WaitingForPlayers` until a second player exists | [ListenHost](ListenHost) |
