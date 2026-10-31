@@ -32,6 +32,11 @@ for a poll-free change) and, later, stand in for the audience.
 
 Status: research. See [OpenProblems](OpenProblems) item 4.
 
+This is also the front door to hosting: on a stock client, HOME -> PLAY -> NEW MATCH opens a
+"READY TO HOST STREAMLINE?" panel whose only action is `LOG INTO STREAMOTE`, so a party on the service
+is the prerequisite for creating a match. The direct `?listen` boot used by the patches is a workaround
+for that gate, which is why a joiner against such a host reports `The host has left`.
+
 ## A host that is not a player
 
 Today the host is always a player: the match lives inside somebody's client. That ties the world to
