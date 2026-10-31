@@ -118,3 +118,4 @@ The calls span many launches. The RECONNECT button produces the same counts with
 | the singleton id is why the refresh misses | changing it to the template id (`0x140894CD5`) only changes the reported id to `item_cos_torso_1`; the container still has no entry |
 | create-on-miss supplies the container entry | `createByID` + `addEntity` at the resolver miss path exits the client on the pick |
 | the container push only needs the right field name | the container component deserializer accepts eighteen fields and none is `container_`; the id is set by the caller, and branch-B elements are entities |
+| extending the template's starting items from the server fills the container | the client resolves `player` in its own asset registry; a reply declaring only an account component still yields the full inventory, so the pushed component set is not the source |

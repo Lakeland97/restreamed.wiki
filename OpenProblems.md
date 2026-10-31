@@ -32,9 +32,13 @@ container.
 resolver's miss path, `0x141084D44`) exits the client on the pick, so that route is out. The container
 component's serialized fields are known (`m_loadedEntities`, `m_numLoadedEntities`,
 `m_inflaterTypeCache` and fourteen cache/index fields; `container_` is not serialized, which is why a
-push that used it was rejected at login with `Inflate error: Invalid field:container_`). The cleaner
-lever is the player template's `startingItemEntries`, the list that populates the container: extend it
-from 48 to the whole catalogue and every offered item resolves.
+push that used it was rejected at login with `Inflate error: Invalid field:container_`).
+
+The container's contents are not server-controlled either: the client builds the player's components
+from the game's own `player` template asset, not from the template blob the appserver returns (a reply
+that declares only an account component still yields a working inventory). Extending
+`startingItemEntries` from the server cannot reach it, so closing the gap needs either asset data — not
+shipped here — or client-side creation of the missing entities, whose only tried link site crashes.
 
 **State of the feature.** Applying, persisting and re-opening the wardrobe all work. The open defect is
 one handled dialog with an empty container behind it.
