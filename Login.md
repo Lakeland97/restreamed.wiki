@@ -83,7 +83,9 @@ jump.
 MS algorithm: zero `PE+0x58`, 16-bit LE sum with carry fold, add the file length once. Retail stores
 `0x03ef67ae`, `0x2a9c` below the content-derived `0x03ef924a`; no code reads the field, the only
 PE-header parsers being CRT `_ValidateImageBase` (`0x1428cf430`) and startup (`0x1428ce96c`). The gate
-is launcher identity, not the checksum ([RuledOut](RuledOut#the-pe-checksum-is-the-drm-gate)).
+is launcher identity, not the checksum ([RuledOut](RuledOut#the-pe-checksum-is-the-drm-gate)). The retail
+chain matters for patching: the launcher starts `Streamline_ls.exe`, which starts `Streamline.exe`, so a
+patch applied to the wrong one of those looks like "the patch did nothing".
 
 ## Session context
 

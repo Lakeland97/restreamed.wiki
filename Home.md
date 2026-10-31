@@ -32,6 +32,7 @@ local host and joining client.
 
 [Running](Running) · [Architecture](Architecture) · [Protocol](Protocol) · [Tooling](Tooling) · [StreamLayer](StreamLayer) · [Roadmap](Roadmap)
 
-Tags: [OBS] observed, [DER] derived, [VER] script-asserted, [INF] inferred, [UNK] unknown,
-[NOT RUN] unexecuted. Addresses are VAs (base `0x140000000`); file offsets and image hash in
-[Architecture](Architecture#image).
+Tags: [OBS] observed, [DER] derived, [INF] inferred, [UNK] not established, [NOT RUN] unexecuted.
+Tables use status words instead — applied, verified, proposed, refuted — with the same meaning: a row's
+state is what was tested, not what the page hopes. Addresses are VAs (base `0x140000000`); file offsets
+and image hash in [Architecture](Architecture#image).
