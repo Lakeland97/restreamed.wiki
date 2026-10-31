@@ -30,6 +30,10 @@ the client start a vote, because `startVoting` is driven by the broadcaster role
 without one. The local driver therefore has to start the vote (`startVoting`, or `activateRandomMod`
 for a poll-free change) and, later, stand in for the audience.
 
+The vote's service shape is channel-scoped: creation posts `polls/create` and the reply carries
+`poll_id`, while the tally is read from `channels/<channel>/poll` with `options` and `votes`. Those two
+endpoints plus the simulated audience are the server half; the replicated mod state is the client half.
+
 What the research has settled: the service transport is already served locally (session heartbeat, user
 watcher, channels), the applied-mod state is replicated data (`AppliedMod`: `modID`, `modGroupID`,
 `modDuration` on the game state), and the mod catalogue is 29 `game_mod_*` templates. A vote, however,
