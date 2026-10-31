@@ -7,7 +7,7 @@ URL and the join-link fault.
 |---|---|---|---|
 | practice / challenge / tutorial | WELCOME modal → local `ClientTravel` | none | works, one-shot ([Offline](Offline)) |
 | quickmatch | PLAY → FIND MATCH → `getOpenServer` → `connectToServer` | a game server at the returned `host:port` | reply correct, no server exists |
-| join link | `-RunURL=streamline://join/game/…` → `processUrl` → `UJoinGame` → `connectToServer` | a game server at the returned `host:port` | reply correct, client crashes after delivery |
+| join link | `-RunURL=streamline://join/game/…` → `processUrl` → `UJoinGame` → `connectToServer` | a game server at the returned `host:port` | works: the reply is the public-plane DSUR envelope, the handler prints `Response: Success(UJoinGame(...))`, the client travels and joins (`Welcomed`; host `Join succeeded`) |
 
 No reply returns a map name: the appserver's only address output is `host:port`; the map comes from the
 game server.

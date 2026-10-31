@@ -9,7 +9,7 @@ Second client to a local listen host: `ClientTravel` ABI, the working URL, net t
 | Haxe `connectToServer` | quickmatch (`startQuickMatch`), join link (`UJoinGame`) | the join link works from `-RunURL=` when `processUrl` returns the public-plane DSUR envelope; the quickmatch UI is unreachable ([Matchmaking](Matchmaking#why-the-play-button-is-not-enough)) |
 | native `ClientTravel` | in-process call on the game thread | works |
 
-The Haxe path builds `host:port?IsHost=false?TrackingSessionID=…?Source=…?PlayerSessionID=…?Version=…` and calls `FUN_140bb97b0` (the `ClientTravel` wrapper). Hand-built URLs are accepted by the engine and fail pre-login unless the fields arrive another way; the working call passes `?Version=` only and relies on the host's `serverEnvironment=local` and patch set ([ListenHost](ListenHost#the-working-host-patch-set)).
+The Haxe path builds `host:port?IsHost=false?TrackingSessionID=…?Source=…?PlayerSessionID=…?Version=…` and calls `FUN_140bb97b0` (the `ClientTravel` wrapper). Hand-built URLs are accepted by the engine and fail pre-login unless the host tolerates the missing fields: the working call passes `?Version=` only and depends on the host's `PreLogin` patches (H7/H8) rather than on `serverEnvironment`. Whether `serverEnvironment` ever carries the session check for an unpatched host is not established.
 
 ## Native travel ABI
 
@@ -106,7 +106,7 @@ After `onPreLogin`: `PlayerState` must be an `SLPlayerState` (`"Invalid PlayerSt
 
 ## Verified joined match
 
-Host = the patch set through S2+M2 plus W1 ([ListenHost](ListenHost#waiting-for-a-second-player)); client = the bounded-wait GC patch at 3000 ms.
+Host = the host patch set plus W1 ([ListenHost](ListenHost#the-working-host-patch-set)); client = the `play` profile. The 3000 ms bounded-wait GC patch described in [GC](GC) was a diagnostic for the same run, not a requirement: the shipped profile removes the stall by returning from `openLocalLoadingScreen`, so no wait is needed.
 
 ```
 22:25:59 gotoPhase(WaitingForPlayers) / Starting match 9F314DFE40A568AC2A0592AA64F66EBD

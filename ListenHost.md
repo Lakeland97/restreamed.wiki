@@ -74,7 +74,14 @@ world falls back to the default game mode. The stream phases (`BettingPhase`,
 | **C4** | `playerIID` from `playerSessionID`, name fallback | `0x140d46e30` | `0xd46230` | `48 89 5c 24 10` | `E9 2B 1D D7 02` + 125-byte stub `0x143ab8b60` | applied |
 | **C5** | length test in that stub | `0x143ab8b79`, `0x143ab8b85` | `0x3ab7d79`, `0x3ab7d85` | `4d 85 c9` | `85 c0 90` | applied |
 
-Working set: H1, H2, H3, H5, H6, H7, H8, H9, H13, S2, M2, W1, R1, C1, C4, C5. H9 = `cmp byte [manager+8],0` / `sete bl`, `bl == 1` = not registered.
+Working set (what `--profile host` actually applies): H1, H2, H3, H5, H6, H7, H8, H9, H10, H13,
+P5 (`gate5b_nop`), P1 (round-timer cave), S2, W1, R1, C1, C4/C5 (identity cave), L1 (loop cave), and the
+two match-data sites (`send_match_data_bypass`, `send_match_data_post_skip`). **M2 is not in the set** —
+see "The MatchOver fatal" below, where M2's `+0x31` is the expiry gate. H9 = `cmp byte [manager+8],0` /
+`sete bl`, `bl == 1` = not registered.
+
+The profile is authoritative; the table above uses its own row labels, and the patcher's internal site
+names differ (`activate_server_ret` is H3's site, `set_player_defaults_skip` is H6's, and so on).
 
 - H6 not H10: H10 leaves `m_registered = 0` (`PreLogin:Initializing`); H6 cuts the `getOurURL`/`checkVersion` chain behind the registration fatal.
 - H12 host-only: `isHost=1` for all logins → joiner `"There is already a host on the server"`.

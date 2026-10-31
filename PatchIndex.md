@@ -34,9 +34,29 @@ zero `No SkeletalMesh` warnings (was 32) and the HOME character is fully dressed
 |---|---|---:|---|---|
 | `.text` | `0x140001000` | `0x400` | `0xC00` | `file = VA − 0xC00` |
 | `.rdata` | `0x142CC3000` | `0x2CC2200` | `0xE00` | `file = VA − 0xE00` |
-| `.data` | — | — | `0x1200` | `file = RVA − 0x1200` (measured on this image) |
+| `.data` | — | — | `0x1200` | `file = VA − 0x140001200` |
+| `.pdata` | `0x143D3D000` | `0x3BA9000` | `0x194000` | `file = VA − 0x140194000` |
 
 Section table at file `0x298`; `.rdata` header at `0x2C0`. `.text` virtual size `0x2CC1D95`, ending at VA `0x142CC2D95`; `.rdata` virtual size `0xDF5AFC`, raw `0xDF5C00`, ending at VA `0x143AB8AFC` with a `0x104`-byte raw tail that the GC patches map into.
+
+### Executable cave occupancy
+
+Every cave injected by the profiles, by VA range. Ranges are exclusive at the end.
+
+| owner | range | notes |
+|---|---|---|
+| post-match loop cave | `0x143AB8AFC`-`0x143AB8B1B` | 31 bytes |
+| equip fatal cave | `0x143AB8B1B`-`0x143AB8B34` | 25 bytes; wardrobe profiles |
+| equip own cave | `0x143AB8B34`-`0x143AB8B5E` | 42 bytes; wardrobe profiles |
+| identity cave | `0x143AB8B60`-`0x143AB8BDD` | 125 bytes; host profile |
+| round-timer cave | `0x143AB8BDD`-`0x143AB8BF4` | 23 bytes; host profile |
+| null-id cave | `0x143FB4788`-`0x143FB479F` | 23 bytes; `.pdata` tail, own header edits |
+
+`.rdata` VirtualSize ends at `0x143AB8C00`, so 12 bytes remain after the round-timer cave. Retired
+diagnostic stubs shared these addresses: the liveness stub occupied `0x143AB8AFC`-`0x143AB8BD3` and the
+bounded-wait stub `0x143AB8BE7`-`0x143AB8C00`; both overlap live caves and must never be combined with
+them. The null-id cave lives in the `.pdata` tail and raises its own section header, which is why the
+`.pdata` row above exists.
 
 After any edit, recompute the PE optional-header checksum (`tools/fix_pe_checksum.py`); it is not a DRM gate ([Login](Login#the-pe-checksum)).
 

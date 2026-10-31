@@ -60,9 +60,10 @@ Two things found while mapping this:
 
 ## The mod catalogue
 
-Twenty-nine templates, in three groups that act as per-mode allow-lists (`mod_group_default` 28,
-`mod_group_tag` 22, `mod_group_bitball` 21 — a Tag match offers the 22, which excludes the six
-gameplay-changing mods, and Bitball drops two more). The full set:
+Twenty-nine templates, in three groups that act as per-mode allow-lists: `mod_group_default` 28,
+`mod_group_tag` 22, `mod_group_bitball` 21. A Tag match offers the 22; relative to the default list it
+excludes six gameplay-changing mods, and Bitball excludes those six plus `make_it_rain` and
+`wolf_among_us` while adding `points_b_gone`. The full set:
 
 ```
 big_head_mode      bonus_bonus        concrete_shoes    crabcore
@@ -82,8 +83,9 @@ be weighted, a sale priced, and an applied mod timed — all from the template, 
 Their blueprints differ in what they touch: `floor_is_lava`, `stop_drop_roll`, `sandstorm` and
 `wolf_among_us` ship map or fog actors; `big_head_mode`, `concrete_shoes`, `no_touching`,
 `perpetual_motion`, `pleb` and `pogo` reference the player pawn, and `make_it_rain` / `no_touching` also
-reference the seek pawn. Seventeen of them reference no assets at all and are the natural first candidates
-for a driver test.
+reference the seek pawn. The remainder reference no external asset and are the natural first candidates
+for a driver test. (The pak also carries helper actor assets — lava per map, smoke, fog — beside the 29
+templates, so counts differ depending on whether templates or assets are being counted.)
 
 ## What a local replacement needs
 

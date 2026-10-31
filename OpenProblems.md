@@ -77,7 +77,9 @@ absent.
 **Why the direct boot does not replace it.** A stock client cannot create a match without the web
 service: HOME -> PLAY -> NEW MATCH opens "READY TO HOST STREAMLINE?" with a single `LOG INTO STREAMOTE`
 action. The direct `?listen` boot is a workaround for that panel, and a host produced that way has no
-party, which is what a joiner reports as `The host has left`.
+party: a joiner connects and then reports `The host has left` (observed even with the host patch set).
+The verified join in [Joining](Joining#verified-joined-match) used a host that had been through the mock
+login, which is the difference worth testing next.
 
 **Direction.** Two rungs: first make the shipped build run as a server (find the net-mode decision and
 patch or configure it, and supply what the role asks of the appserver — hosted-game heartbeat, open
