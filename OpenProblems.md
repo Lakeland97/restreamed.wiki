@@ -23,18 +23,17 @@ item through the container and fails on the `__singleton__` instance id.
 `w6_select.png` (create-on-miss variant), `runtime/COSMETIC_ENTITY.md`.
 
 **Tried.** With confirmed navigation and a lean probe the pick was captured: `click → cosmetic (tag 1) →
-consumer (FUN_140600500) → access violation` at an address inside the game's
-`"Singleton for <id> does not have component <name>"` message. `0x140A863C0` fetches the component at
-global `0x143BC6888` from the singleton; that is the same component class the owned-cosmetics enumerator
-uses (the `cosmetics_all` swap sits in the same function) — the `ItemComponent` family. Cosmetic
-templates carry `ClothingComponent`/`BoostTrail`/`Taunt`/`Face` and never `ItemComponent`, so no entity
-built from a cosmetic template can satisfy the fetch. The lookup-key, wrapper, theme and creation
-variants were all one layer too early.
+consumer (FUN_140600500) → access violation` inside the game's
+`"Singleton for <id> does not have component Clothing"` message. `0x140A863C0` fetches the component
+named **"Clothing"** (the global `0x143BC6888` is a Haxe String "Clothing", set by `0x140BB4DCF`).
+Clothing templates do declare `ClothingComponent`, so the entity the consumer resolved is not the
+clothing-templated singleton — a cache-key/creation mismatch or a singleton built without that
+component. The lookup-key, wrapper and theme variants were one layer too early; the entity identity is
+the remaining question.
 
-**Next step.** The wardrobe needs an inventory/item entity carrying an `ItemComponent` with the cosmetic
-component attached — the create-on-miss capability plus that component. That is a larger change than the
-preview gap justifies, so the preview state stands: pages open, a pick applies the model, and the
-"does not have component" dialog is the game's own response. Until then the wardrobe stays at the preview state: pages open, a pick applies the model, a
+**Next step.** Log the resolved entity's component names at the consumer (does it hold "Clothing"?) and
+its identity/cache key; that decides whether the cave returns the wrong singleton or the template
+mapping is at fault. The preview state stands until then. Until then the wardrobe stays at the preview state: pages open, a pick applies the model, a
 handled dialog reports the missing entity.
 
 ## 2. The host has no appserver session
