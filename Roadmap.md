@@ -30,6 +30,14 @@ the client start a vote, because `startVoting` is driven by the broadcaster role
 without one. The local driver therefore has to start the vote (`startVoting`, or `activateRandomMod`
 for a poll-free change) and, later, stand in for the audience.
 
+What the research has settled: the service transport is already served locally (session heartbeat, user
+watcher, channels), the applied-mod state is replicated data (`AppliedMod`: `modID`, `modGroupID`,
+`modDuration` on the game state), and the mod catalogue is 29 `game_mod_*` templates. A vote, however,
+is broadcaster-initiated — `startVoting` has no caller without one — so the local stream must start the
+change itself. Two viable paths, in order: write the replicated `ActiveMods` state on the host and let
+the on-rep path apply it (no service call at all), or drive the vote path once the offsets and the
+service shapes are established.
+
 Status: research. See [OpenProblems](OpenProblems) item 4.
 
 This is also the front door to hosting: on a stock client, HOME -> PLAY -> NEW MATCH opens a
