@@ -2,39 +2,32 @@
 
 Ranked by what blocks a playable two-client match. Each entry gives state, evidence, what is missing, and the next step.
 
-## 1. A wardrobe selection ends in the missing singleton entity
+## 1. A wardrobe selection cannot be recorded
 
 **State.** A client on `all-cosmetics-equip` opens CHARACTER and a slot: the grid lists 18 items per
-page (page 1/4 for TORSO) with previews and the model on the right. Picking a torso applies the new
-model at once (a skin torso; the neck gap closes), then a handled dialog reports
-`Entity __singleton__ does not exist in collection`. The client stays up; there is no fatal. Before the
-guard, the page itself failed with `getSingleton cannot get a null templateID`.
+page (page 1/4 for TORSO) with previews and the model on the right. Picking a torso applies the new model
+at once, then the shipped build reports `Entity __singleton__ does not exist in collection` in a handled
+dialog; the client stays up and the pick is not recorded. Before the null-id guard the page itself failed
+with `getSingleton cannot get a null templateID`.
 
-**Why the page failed.** The preview apply looks up every equipped slot, including the one whose id is
-empty (`[id] == 0`). `FUN_1405E9A50` lacks the non-empty guard its sibling paths have, so the empty id
-reaches `getSingleton`, which builds an error. The `cosmetic_nullid` cave takes the game's own
-no-template path at `0x1405FD47E` for an empty id; it does not fabricate a result.
+**Why the page failed.** The preview apply looks up every equipped slot, including one whose id is empty.
+`FUN_1405E9A50` lacks the non-empty guard its sibling paths have, so the empty id reaches `getSingleton`,
+which builds an error. The `cosmetic_nullid` cave takes the game's own no-template path at
+`0x1405FD47E` for an empty id; it does not fabricate a result.
 
-**What remains.** The selected item's entity is not in the player's container. `equip_own_hook` applies
-the entity the UI holds, which is why the model changes, but the cosmetics component re-resolves the
-item through the container and fails on the `__singleton__` instance id.
+**Where the experimental fixes stop.** With confirmed navigation and a lean probe, the pick was captured
+as `click → getSingletonCosmetic (Success ×2) → FUN_140600500 → access violation`. `FUN_140600500` is the
+**error reporter** (its entry formats a Haxe String), and the fault address is inside the game's
+`"Singleton for <id> does not have component <name>"` message. Hooks on the component check
+(`0x140894530` called from `getSingleton`'s check) and on the named fetch never fired: the singleton
+created for the resolver is missing the component the check wants, and the error formatter then faults
+while building the message. Changing the lookup key, calling the wrapper, supplying a theme map (even
+with a non-null empty-string pointer) and create-on-miss were all one layer too early.
 
-**Evidence.** `runtime/live/w5_torso.png` (open page), `w5_select.png` (model applied, entity error),
-`w6_select.png` (create-on-miss variant), `runtime/COSMETIC_ENTITY.md`.
-
-**Tried.** With confirmed navigation and a lean probe the pick was captured: `click → cosmetic (tag 1) →
-consumer (FUN_140600500) → access violation` inside the game's
-`"Singleton for <id> does not have component Clothing"` message. `0x140A863C0` fetches the component
-named **"Clothing"** (the global `0x143BC6888` is a Haxe String "Clothing", set by `0x140BB4DCF`).
-Clothing templates do declare `ClothingComponent`, so the entity the consumer resolved is not the
-clothing-templated singleton — a cache-key/creation mismatch or a singleton built without that
-component. The lookup-key, wrapper and theme variants were one layer too early; the entity identity is
-the remaining question.
-
-**Next step.** Log the resolved entity's component names at the consumer (does it hold "Clothing"?) and
-its identity/cache key; that decides whether the cave returns the wrong singleton or the template
-mapping is at fault. The preview state stands until then. Until then the wardrobe stays at the preview state: pages open, a pick applies the model, a
-handled dialog reports the missing entity.
+**Next step.** Complete the entity model: the resolver needs an entity that actually carries the checked
+cosmetic component (the creation/params/template path), not another key or wrapper change. That is a
+larger change than the preview gap justifies, so the preview state stands: pages open, a pick applies
+the model, and the error path follows.
 
 ## 2. The host has no appserver session
 
