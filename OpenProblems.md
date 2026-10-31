@@ -101,8 +101,12 @@ and mini-games between rounds. Without it the arena works but the game's identit
   group keeps the original cadence;
 - apply the winner through the existing mod system so the change is real.
 
-**Next step.** Map the entry points of `ModVotingManager` and the mod manager (how a vote is started,
-tallied and applied), then decide whether the local driver lives in the server or in a client patch.
+**Next step.** Serve the service locally rather than patching the client. The vote flow is
+`ModVotingManager.startVoting` -> `polls/create` -> poll id -> `/poll` (tally) -> `finishVoting` ->
+`m_modVotedFor` -> `IModManager.applyMod`, with `/vote/` carrying audience votes. The service URL is a
+session field (`pgsServerURL`, read from the context object), and the mock already supplies the PGS
+token and player id there, so adding the URL and the poll paths is the shortest route to a working
+vote. `activateRandomMod` is the fallback for a stream that acts without a poll.
 
 ## Resolved
 
