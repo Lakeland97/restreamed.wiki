@@ -207,7 +207,9 @@ above.
 ## Dedicated-server registration replies
 
 Private-plane only: unreachable from a listen host (no private proxy,
-[Architecture](Architecture#remoting-mounts)). The shapes served:
+[Architecture](Architecture#remoting-mounts)). Each value below is the `returnVal` of a branch-A
+`DataStoreUpdateResponse` — the private client inherits the same datastore gate, so a bare
+`Result.Success` fails before the callback. The shapes served:
 
 ```
 getCurrentIP          → configured public IP

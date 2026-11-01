@@ -47,16 +47,13 @@ Omitting value 1 is a hard failure: `LoginGameMode.hx:403: Invalid char`, the se
 past the body end. A bare `DataStoreUpdateResponse` reply fails this way; affected ops:
 `startSession`, `checkVersion`, `clientHeartbeat`, `getConfig`, `getOpenServer`, `getServerIp`.
 
-## Empty-payload Success
+## Rewards reply
 
-Some ops take `n` + `Result.Success` around an empty anonymous object (`og`):
-
-| op | arguments | reply |
-|---|---|---|
-| `giveEndOfMatchRewards` | `provider` (`model.component.player.AccountProvider` enum), `accountID` (String), `score` (Int) | `hxrnwY12:model.ResultY7:Success:1og` |
-
-Declared on the private proxy (`XIAppServerPrivate.giveEndOfMatchRewards`); observed on the
-`/remoting/appserver/` mount with `score = 0` because a redirect patch routes it there.
+`giveEndOfMatchRewards` (declared on the private proxy, observed on the `/remoting/appserver/` mount
+under a redirect patch) answers `Result.Success(<empty array>)` inside the datastore envelope. Its
+callback walks the array per player state and reads a `rewards` object out of each entry **without a
+null guard**, so an object payload (or a missing entry) leaves the walk with a null pointer; the
+array shape is part of the contract.
 
 ## Result and DSUR
 
