@@ -141,6 +141,10 @@ apply the mod. `ActiveModsRep` is replicated, and the on-rep handler that applie
 the replication system calls it; a standalone match has no connection, so nothing fires. The same is true
 of `QueuedModsRep`.
 
+Writing the array on a listen host does not help either: with a client actually joined and connected, a
+direct memory write still produces no replication delta, because the change bypasses the replication
+system's dirty tracking (this build uses the push model, so there is no value comparison to notice it).
+
 A driver therefore has to invoke the on-rep path itself, and that is where it gets awkward. The native
 handler is registered as `{FName, function}` in the class's own table, and its frame layout in this build is
 `Object` at `+0x18` and `Code` at `+0x20`. But the function's first act is to tail-call through the object's
