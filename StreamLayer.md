@@ -136,6 +136,16 @@ The array is `ActiveModsRep` on `SLGameState` at offset `0x480`: a `TArray` of 4
 identified. The engine's own property lookup resolves it by name and caches the property, and the class
 itself is cached, so a driver can find both without scanning.
 
+**A hosted match applies mods by itself.** In a listen match the game picks and applies catalogue mods on
+its own — floor-is-lava, wolf-among-us, moon-boots and big-head have all been seen live, with the HUD card
+and the real effect, from the first round. So making a mod happen is not the missing piece; steering *which*
+mod gets chosen is.
+
+**And the array is not what drives it.** While floor-is-lava was live, `ActiveModsRep` read empty, and the
+active mod id was held by a different object (an `FName` at `+0x78` of a component-like object, not the game
+state). One more trap worth recording: `FName` indices are per-process, so comparing raw indices across
+launches is meaningless.
+
 Writing one element is straightforward and harmless: the array reads back exactly as written. It does not
 apply the mod. `ActiveModsRep` is replicated, and the on-rep handler that applies entries runs only when
 the replication system calls it; a standalone match has no connection, so nothing fires. The same is true
