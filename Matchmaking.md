@@ -17,9 +17,12 @@ game server.
 Chain: `HomeMenu.onPlay → hn_play → hn_join → onQuickmatch → startQuickMatch` → sends
 `getOpenServer(version, region)`.
 
-Reply type: `Result.Success(OpenServerResponse.OSServer({host, port, party, playerSession,
-gameSession}))`. `OSDisabled` and `OSNoFreeServers` are **success-carried variants**, not errors, so a
-wrong constructor changes navigation without failing.
+On the wire the reply is the usual datastore envelope whose `returnVal` is
+`Result.Success(OpenServerResponse.OSServer({host, port, party, playerSession, gameSession}))`; a bare
+`Result.Success(OpenServerResponse)` fails the datastore gate before the callback
+([Protocol](Protocol#the-two-value-envelope)). `OSDisabled` and `OSNoFreeServers` are
+**success-carried variants**, not errors, so a wrong constructor changes navigation without failing;
+the mock serves them behind `GUL_OPEN_SERVER`.
 
 On success the client enters `JoiningGame`, sets the party, and calls
 `connectToServer("<host>:<port>", "quickmatch")`. With `party=""` no party watcher starts. The
