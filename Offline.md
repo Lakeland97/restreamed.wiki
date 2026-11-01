@@ -30,6 +30,10 @@ On a fresh profile HOME shows the tutorial panel `WELCOME`, the only non-map ent
 
 - The panel is built unconditionally; the only gate is the persisted bool `PlayedTutorial` (`+0xca`). Mock data, reply fields and session flags are not consulted.
 - `EnterTutorial` / `EnterChallenge` call the solo helper and travel without closing the modal.
+- The two buttons cannot be reached from the keyboard: they are focusable by class default
+  (`Button_C` CDO `bIsFocusable=1`), but nothing assigns focus when the popup is shown (the popup
+  path only adds it to the viewport, and the focus setters have no caller), and no UI-accept key is
+  bound. Activation needs a pointer or an in-process call into the tutorial handler.
 - SKIP is inert until `PlayedFirstQuickMatch` binds.
 
 PLAY has no route: `HomePlayMenu` contains no `hn_play` widget (0 assets in 10,291 pak entries), so the fallback lookup fails and the solo helper is not called.
