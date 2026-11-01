@@ -87,16 +87,41 @@ reference the seek pawn. The remainder reference no external asset and are the n
 for a driver test. (The pak also carries helper actor assets — lava per map, smoke, fog — beside the 29
 templates, so counts differ depending on whether templates or assets are being counted.)
 
+## Rotation without a vote
+
+The catalogue carries everything a timer needs: `duration` in seconds (15 to 60), a selection `weight`
+(1 to 4) and a `bingoGroup` (1 to 4). A rotation treats the four groups as four slots and keeps one mod
+in each:
+
+- a slot's mod lasts exactly its template `duration`;
+- the next mod in a slot is drawn by `weight` from that slot's group;
+- the mod that just left the slot is excluded, and so is any mod already sitting in another slot;
+- the four slots start together and then free independently.
+
+Nothing polls a clock. The rotation is a pure function of the seed and the instant asked for, so the
+gateway can serve it on demand; if a caller asks after a gap, the slots catch up in chronological order
+and land on the same mods a caller that was asked every second would see.
+
+`GET channels/<channel>/mods` returns it:
+
+```json
+{"source": "rotation",
+ "slots": [{"mod": "game_mod_floor_is_lava", "slot": 1, "started_at": 1760000000,
+            "ends_at": 1760000060, "remaining": 43, "duration": 60}]}
+```
+
+The mock serves this behind `GUL_STREAM`, with `GUL_ROTATION_SEED` fixing the draw. Applying a rotation
+to the game takes the same step as applying a voted winner.
+
 ## What a local replacement needs
 
 - **Selection**: a server-owned vote window with a simulated audience, so a solo player still sees a
-  contest. The service shapes above are the target.
+  contest; or the rotation above when there is no audience to vote.
 - **Application**: a small client change that resolves the `ActiveMods` property by name at runtime and
   appends the chosen `AppliedMod`, letting replication apply it. The game resolves its own properties by
   name (`UStruct::FindPropertyByName`-shaped), so no offsets need to be hard-coded.
 
-Open questions: which mods are safe in each mode; how the tally is nested in the poll object; whether a
-duration is expressed in rounds or seconds; and whether a joined client sees the host's change without a
-full appserver session on the host.
+Open questions: which mods are safe in each mode; how the tally is nested in the poll object; and whether
+a joined client sees the host's change without a full appserver session on the host.
 
 Related: [Roadmap](Roadmap) · [OpenProblems](OpenProblems) · [Entities](Entities)
