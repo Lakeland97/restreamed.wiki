@@ -18,9 +18,9 @@ The address written here is the one the client dials, so it must match the mock'
 ## 2. Patch the executables
 
 ```
-python3 tools/patch_client.py --profile host --in "<A>/hns/Binaries/Win64/Streamline.exe" --out Streamline.host.exe
+python3 tools/patch_client.py --profile host-play --in "<A>/hns/Binaries/Win64/Streamline.exe" --out Streamline.host.exe
 python3 tools/patch_client.py --profile play --in "<B>/hns/Binaries/Win64/Streamline.exe" --out Streamline.play.exe
-python3 tools/patch_client.py --profile host --verify Streamline.host.exe
+python3 tools/patch_client.py --profile host-play --verify Streamline.host.exe
 ```
 
 Use separate installs rather than two executables in one folder: the client keeps its settings and
@@ -31,9 +31,9 @@ Launching through Steam supplies the launcher identity, so `client` is not neede
 directly needs the identity cave — that is `play`, or `host-play` when the same copy also hosts.
 
 `host` on its own does **not** include the identity cave, and started directly it stops at "Streamline must
-be run online through Steam or Twitch Launcher". `host-play` is `host` plus that cave: it passes the check
-and logs in. Note the trade: once a host logs in it goes to HOME and the `LocalMapOptions` map argument is
-no longer used, so the host no longer boots straight into the listen map.
+be run online through Steam or Twitch Launcher". `host-play` is `host` plus that cave and the
+cosmetic/loading fixes: it passes the check, reaches the mock login, and — given the map file below —
+still browses straight into the listen map.
 
 ## 3. Host map
 
