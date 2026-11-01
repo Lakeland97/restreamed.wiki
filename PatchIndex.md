@@ -21,8 +21,10 @@ error instead of faulting, and a selected item with no owned variations applies 
 holds) and the item-id fix (W6). An item the player owns then applies with no dialog; an item outside the
 starting set applies and reports the missing container entry in a handled dialog. `host` is the
 listen-host set and its caves; `host-min` is the same byte patches without any cave, which isolates
-the caves from the byte edits. `--add`/`--drop` compose variants, and `--verify` checks an existing
-output.
+the caves from the byte edits. `listen-url` is an experiment on top of `host-min`: it retargets the
+solo travel URL builder to ask for `?listen`, so confirming a map in the picker would host instead of
+join. The bytes are verified against the retail image but the route has not been run end to end.
+`--add`/`--drop` compose variants, and `--verify` checks an existing output.
 
 Both outputs were run: the `host` build boots into `WaitingForPlayers`, and the `client` build passes
 the launcher check (`Using DRM: FakeID(restrea1)`) and reaches `LoggedIn`. `home-model` was run too:
