@@ -44,8 +44,10 @@ Chat is separate: `irc.twitch.tv` with `CAP REQ :twitch.tv/commands` and `:tags`
 2. The poll is polled for its tally; the game state exposes `votingState`, `voteTally`,
    `votingPollID`, `getRemainingVotingTimeString`.
 3. `finishVoting()` records the winner in `m_modVotedFor`; `IModManager.applyMod` applies it.
-4. The applied state is a replicated UE struct, `AppliedMod`, carrying `modID`, `modGroupID` and
-   `modDuration`, held on the game state as `ActiveModsRep` and `QueuedModsRep`; the on-rep path does the work.
+4. The designed path stores the applied state as a replicated UE struct, `AppliedMod`, carrying
+   `modID`, `modGroupID` and `modDuration`, held on the game state as `ActiveModsRep` and
+   `QueuedModsRep`, with the on-rep handler applying it. In hosted play those arrays read empty while
+   a mod is live (see below), so this is the shipped contract, not what a local match actually uses.
    `activateRandomMod` is a poll-free shortcut that applies a mod directly.
 
 Two things found while mapping this:
@@ -166,15 +168,35 @@ not the `UObject` itself. Handed the game state, it faults. The remaining questi
 (or constructs) that object; it appears to be created on demand, which is also why it cannot be found
 sitting in memory.
 
+## Where a live mod actually lives
+
+Measured in a hosted match with a mod visibly running: all three consecutive `TArray` properties on the
+game state — `ActiveModsRep` (`+0x480`), `ActiveMods` (`+0x490`) and `QueuedModsRep` (`+0x4A0`) — read
+empty, and polling them once a second for a whole match never sees a write. The UE-side mod storage is
+not what drives a hosted round.
+
+The state is scripted. The game state's Haxe object carries `m_activeMods` and a replicated mirror
+`m_activeModsRep`, fires a `modAppliedEvent` the HUD subscribes to, and exposes `applyMod` / `unapplyMod`.
+The HUD card is a scripted widget, `sl.ui.hud.AppliedModIndicator`, with the fields `m_modIcon`,
+`m_modBG`, `m_timerText` and `m_inText`, displaying a `sl.game.mod.GameplayMod` payload through
+`showMod`. It is not fed by `getActiveMods()`, which walks the empty UE array.
+
+The chooser sits on the game-mode side. A `ModGroupComponent` per mode holds the allow-list, a countdown
+`m_remainingTimeForRandomModSelection`, and `queueActivateNextMod`, which activates a mod drawn from that
+component's group. That is the surface a local selection has to reach: the game already has a working
+selection path; what it lacks is a reason to choose a particular mod.
+
 ## What a local replacement needs
 
 - **Selection**: a server-owned vote window with a simulated audience, so a solo player still sees a
-  contest; or the rotation above when there is no audience to vote.
-- **Application**: a small client change that resolves the `ActiveModsRep` property by name at runtime and
-  appends the chosen `AppliedMod`, letting replication apply it. The game resolves its own properties by
-  name (`UStruct::FindPropertyByName`-shaped), so no offsets need to be hard-coded.
+  contest; or the rotation above when there is no audience to vote. The gateway serves both.
+- **Application**: the game applies catalogue mods by itself in a hosted match, so the missing piece is
+  not a way to apply one but a way to choose it. Writing `ActiveModsRep` does not achieve that — the
+  array is replicated through the push model, so a direct write raises no delta, and the on-rep handler
+  expects a script-runtime object rather than the game state. Steering `ModGroupComponent` — its
+  allow-list or its countdown — is the route that leaves the game's own apply-and-replicate path intact.
 
-Open questions: which mods are safe in each mode; how the tally is nested in the poll object; and whether
-a joined client sees the host's change without a full appserver session on the host.
+Open questions: whether the per-mode allow-list can be replaced at runtime or is fixed when the match
+starts; which mods are safe in each mode; and how the tally is nested in the poll object.
 
 Related: [Roadmap](Roadmap) · [OpenProblems](OpenProblems) · [Entities](Entities)
