@@ -76,10 +76,10 @@ absent.
 
 **Why the direct boot does not replace it.** A stock client cannot create a match without the web
 service: HOME -> PLAY -> NEW MATCH opens "READY TO HOST STREAMLINE?" with a single `LOG INTO STREAMOTE`
-action. The direct `?listen` boot is a workaround for that panel, and a host produced that way has no
-party: a joiner connects and then reports `The host has left` (observed even with the host patch set).
-The verified join in [Joining](Joining#verified-joined-match) used a host that had been through the mock
-login, which is the difference worth testing next.
+action. The direct `?listen` boot is a workaround for that panel. A host that boots that way without a
+session is refused by the match: the joiner reports `The host has left`. With the login path included —
+the `host-play` patch set — the host has session context, the joiner is accepted, and the round
+replicates to both peers ([Joining](Joining#verified-joined-match)).
 
 **Direction.** Two rungs: first make the shipped build run as a server (find the net-mode decision and
 patch or configure it, and supply what the role asks of the appserver — hosted-game heartbeat, open
@@ -95,8 +95,9 @@ next-round fix.
 `BettingManager`, `FlashSaleManager`, `BingoManager`, `WagerGame`, the mod components
 (`ModComponent`, `ModGroupComponent`, `PropertyModManager`), `StreamoteUtils`, the endpoint paths
 `/poll`, `/vote/`, `/chat/say`, `/broadcast`, Twitch IRC (`irc.twitch.tv`) and the Twitch API. None of
-it is connected: there is no Twitch login, no stream page and no poll feed, so votes, bets, flash
-sales and mods never start even though the pipeline is present.
+it is connected in the shipped build: there is no Twitch login, no stream page and no poll feed, so
+votes, bets and flash sales never start even though the pipeline is present — and a hosted match applies
+its own mods regardless.
 
 **Why it matters.** The "Stream" in Streamline was the mechanic: an audience changed rules, physics
 and mini-games between rounds. Without it the arena works but the game's identity is missing.
@@ -118,11 +119,13 @@ client starts it. Without a broadcaster role nothing calls it, so serving `polls
 nothing. The rotation sidesteps it: `activateRandomMod` applies a mod with no poll, and the rotation
 exists to drive exactly that.
 
-**Next step.** Write the replicated array. The field is `ActiveModsRep` on `SLGameState` (the
-`ActiveMods` string belongs to the Haxe accessor, not the property). The client resolves it by name at
-runtime — `UStruct::FindPropertyByName`-shaped code, with the resolved property cached — so the offset
-can be read from the running game instead of hard-coded, and only the offset plus the element layout
-stand between the service and a visible change.
+**Next step.** Steer the game's own choice. The replicated array is not the lever: `ActiveModsRep`,
+`ActiveMods` and `QueuedModsRep` all read empty while a mod is visibly running, and a direct write raises
+no replication delta in this build's push model, so it is never applied. The live state is scripted
+(Haxe `m_activeMods`, `modAppliedEvent`, the `AppliedModIndicator` card fed by `showMod`), and the
+selector is the game-mode `ModGroupComponent`: its allow-list, its `m_remainingTimeForRandomModSelection`
+countdown, and `queueActivateNextMod`. Reaching that component is what lets the rotation choose a mod
+while the game keeps its own apply-and-replicate path.
 
 The vote flow itself is `startVoting` -> `polls/create` -> poll id -> `/poll` (tally) -> `finishVoting`
 -> `m_modVotedFor` -> `IModManager.applyMod`, with `/vote/` carrying audience votes.

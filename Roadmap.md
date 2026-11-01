@@ -36,26 +36,25 @@ The vote's service shape is channel-scoped: creation posts `polls/create` and th
 endpoints plus the simulated audience are the server half; the replicated mod state is the client half.
 
 What the research has settled: the service transport is served locally (session heartbeat, user watcher,
-channels, polls, the rotation and the profile endpoint), the applied-mod state is replicated data
-(`AppliedMod`: `modID`, `modGroupID`, `modDuration` on the game state), and the mod catalogue is 29
-`game_mod_*` templates. A vote, however, is broadcaster-initiated — `startVoting` has no caller without
-one — so the local stream must start the change itself.
+channels, polls, the rotation and the profile endpoint), hosted matches already apply the game's own
+catalogue mods without the service, and the catalogue is 29 `game_mod_*` templates in three per-mode
+allow-lists. A vote is broadcaster-initiated — `startVoting` has no caller without one — so the local
+stream must start the change itself.
 
-The client half is now measured rather than estimated. `ActiveModsRep` sits at a fixed offset in the game
-state, its elements are 40 bytes with `modID` at +8 and `modDuration` at +32, and writing one element reads
-back exactly as written. What it does not do is apply. The field is replicated; the handler that applies
-entries runs only when the replication system invokes it, and in a solo match that handler is never called
-at all — measured, not inferred. So the remaining requirement is a **replication event**, which means a
-listen match. The official host flow is gated: serving the broadcaster role opens the lobby, but its map
-grid is inert for a single player and the alternative travel entry points are name-dispatched through the
-same machinery that the on-rep call needs. That is the current frontier.
+The client half is measured. The replicated `AppliedMod` arrays — `ActiveModsRep`, `ActiveMods` and
+`QueuedModsRep` — read empty while a mod is visibly running, and a direct write raises no replication
+delta, so they are not the lever. The live mod state is scripted Haxe state (`m_activeMods`,
+`modAppliedEvent`), surfaced through the `sl.ui.hud.AppliedModIndicator` card, and the selector is the
+game-mode `ModGroupComponent` with its countdown and `queueActivateNextMod`. What remains is to steer
+that component, so the game's own apply-and-replicate path stays intact.
 
 Status: research. See [OpenProblems](OpenProblems) item 4.
 
 This is also the front door to hosting: on a stock client, HOME -> PLAY -> NEW MATCH opens a
 "READY TO HOST STREAMLINE?" panel whose only action is `LOG INTO STREAMOTE`, so a party on the service
 is the prerequisite for creating a match. The direct `?listen` boot used by the patches is a workaround
-for that gate, which is why a joiner against such a host reports `The host has left`.
+for that gate; the host still has to pass the launcher check and reach the mock login (`host-play`), and
+then a joiner is accepted and the match replicates to both peers.
 
 ## A host that is not a player
 
