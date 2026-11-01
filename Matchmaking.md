@@ -76,6 +76,21 @@ Hosting is therefore a boot URL (`GameDefaultMap` plus `LocalMapOptions=?game=Ta
 the Haxe `connectToServer` builder cannot emit `?listen`, and `switchServerMap` appends only
 `?game=`/`?variant=`.
 
+## getServerIp
+
+The party branch of the map picker asks the backend where a host is. The reply is
+`Result.Success(ServerIpResponse)`, whose constructors are declared `SIServer` (0, one argument),
+`SIHostConnected` (1), `SIHostNotConnected` (2) and `SINoFreeServers` (3), the last three with no
+arguments.
+
+`SIServer` carries one anonymous object read by name: `host`, `port`, `party`, `playerSession` and
+`gameSession`; the client sets the two session values on the local player and travels to
+`host:port`. The three argument-less variants do not travel: the two host-connected shapes open the
+broadcaster path and the no-server shape reports `Result:ServerError`.
+
+The local mock answers `SIHostNotConnected` by default (the cast succeeds, nothing travels) and
+`SIServer` when `GUL_SERVER_IP` is set.
+
 ## processUrl
 
 Request: **two** arguments — the client `hns-ver` string (from the `hns-ver` command-line token, the
