@@ -13,7 +13,7 @@ HomeMenu → WELCOME modal button → onTutorial/onChallenge
     ClientTravel(pc, fullUrl, …)                 FUN_140bb97b0
 ```
 
-URL: `<mapPath>?variant=solo`; no `?IsHost`, `?PlayerSessionID` or `?Version`. `StartPlay`'s `Solo` branch tests `NM_Standalone`, which the standalone travel satisfies, so this path needs no `StartPlay` patch ([ListenHost](ListenHost#the-startplay-gate)).
+URL: `<mapPath>?IsHost=true?TrackingSessionID=<id>?variant=solo`; no `?PlayerSessionID` or `?Version`. `StartPlay`'s `Solo` branch tests `NM_Standalone`, which the standalone travel satisfies, so this path needs no `StartPlay` patch ([ListenHost](ListenHost#the-startplay-gate)).
 
 | map | pak size |
 |---|---|

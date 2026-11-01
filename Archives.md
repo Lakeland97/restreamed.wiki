@@ -118,7 +118,9 @@ Levers: `GUL_TRACK_PUSH_PLAYER=1` re-pushes the entity once on the first post-`L
 | `/games/streamline/active_user` | `{"interval_sec": 30}` | **O** |
 | `/users/<id>/updates/<n>` | user object, advancing `update_stamp`, `active_party: ""` | **O** |
 | `/channels` | `{"live_channels": []}` | **O** |
-| `/parties`, `/wagers`, `/polls`, `/games/*` | one generic `PGS_PARTY` blob | **O** path, **U** shape |
+| `/parties`, `/wagers`, `/games/*` | one generic `PGS_PARTY` blob | **O** path, **U** shape |
+| `polls/create`, `channels/<c>/poll`, `/vote` | a real poll with options and a tally, behind `GUL_STREAM` | **O** |
+| `channels/<c>/mods`, `stream/profile` | the vote-free rotation and its profile, behind `GUL_STREAM` | **O** |
 | `/remoting-config` | session context only with `GUL_RCONF` | **O** |
 | `/auth/twitch`, `/_/callback` | no handler → `{}`; onboarding and link-account legs | **O** |
 

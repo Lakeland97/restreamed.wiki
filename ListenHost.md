@@ -63,7 +63,7 @@ world falls back to the default game mode. The stream phases (`BettingPhase`,
 | **H7** | `PreLogin` skips "No game session ID" | `0x1407bb52d` | `0x7ba92d` | `84 c0 0f 84 28 03 00 00` | `31 c0` | applied |
 | **H8** | `PreLogin` skips `NoHost` "No host" | `0x1407bbdc9` | `0x7bb1c9` | `84 c0 0f 84 28 03 00 00` | `31 c0` | applied |
 | **H9** | force `m_registered` | `0x1407ba713` | `0x7b9b13` | `0f 94 c3` | `30 db 90` | applied |
-| **H10** | skip `registerServer` (H6 alternative) | `0x1407b2daf` | `0x7b21af` | `84 c0` | `0c 01` | refuted |
+| **H10** | skip `registerServer` | `0x1407b2daf` | `0x7b21af` | `84 c0` | `0c 01` | applied, with H9 |
 | **H11** | no travel from host login with `Level` | `0x140b834fa` | `0xb828fa` | `e8 31 b7 c2 ff` | `90`×5 | proposed |
 | **H12** | `isHost` for every login | `0x140d431a0` | `0xd425a0` | `e8 cb 8e b5 ff` | `b0 01 90 90 90` | host-only |
 | **H13** | disable 900 s inactivity kick | `0x140cc61c0` | `0xcc55c0` | `40 55 41 56` | `c3` | applied |
@@ -83,7 +83,7 @@ see "The MatchOver fatal" below, where M2's `+0x31` is the expiry gate. H9 = `cm
 The profile is authoritative; the table above uses its own row labels, and the patcher's internal site
 names differ (`activate_server_ret` is H3's site, `set_player_defaults_skip` is H6's, and so on).
 
-- H6 not H10: H10 leaves `m_registered = 0` (`PreLogin:Initializing`); H6 cuts the `getOurURL`/`checkVersion` chain behind the registration fatal.
+- H10 and H9 are a pair: H10 skips `registerServer`, which on its own leaves `m_registered = 0` (`PreLogin:Initializing`) — that is why H10 alone was refuted; H9 forces the flag. H6 separately cuts the `getOurURL`/`checkVersion` chain behind the registration fatal.
 - H12 host-only: `isHost=1` for all logins → joiner `"There is already a host on the server"`.
 - H11 needs `Level`: `switchServerMap` at `0x140b834fa` when `record+0x38` non-empty; the travel URL loses `IsHost`/`PlayerSessionID` and re-enters "host has left".
 - H2 not semantic: success return only; Haxe may self-kick or fail its first data read.

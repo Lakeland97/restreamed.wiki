@@ -255,10 +255,10 @@ the inventory holds the 48 starting items. See [OpenProblems](OpenProblems).
 
 | class | rows |
 |---|---|
-| applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, M2, G1–G4, R1, C1, C4, C5 |
+| applied and observed to change behaviour | H1–H9, H13, P3, P5, S2, G1–G4, R1, C1, C4, C5 |
 | applied | loop L1/L2, loading LS1 |
 | applied, no effect on the target problem | M1, G6, H10 |
 | verified on a copy, never run | G8, H14, P5b, S1, J1, R2 |
 | run, no effect on the target problem | G9, G10 |
-| refuted | G7, J2, J3, H10-with-joiner, H12-with-joiner, L3, C2, C3, C3′ |
+| refuted | M2, G7, J2, J3, H10-with-joiner, H12-with-joiner, L3, C2, C3, C3′ |
 | proposed only | login L2, H11 |

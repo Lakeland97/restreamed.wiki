@@ -27,7 +27,7 @@ Structure:
 - `HANDSHAKE` — the `doHandshake` config, including `m_drm` as an `HxEnum`.
 - `SESSION_CTX` — the session context and account record (plus `pgsToken`); merged from `GUL_CTX_EXTRA`, reduced by `GUL_CTX_MINIMAL`, fields dropped by `GUL_CTX_DROP`.
 - `PGS_PARTY` — the generic party blob.
-- `OP_REPLIES` — 18 named ops. Anything else receives `handshake_result_dsur(None)`, a generic success.
+- `OP_REPLIES` — 19 named ops. Anything else receives `handshake_result_dsur(None)`, a generic success.
 - `_dsur(payload)` — branch A by default, branch B when `GUL_DSUR_B` is set or the current op is in `GUL_DSUR_B_OPS`.
 - `do_POST` — routes `/remoting/<conn>/<op>`, the JSON legs, and the `{}` catch-all.
 
@@ -108,7 +108,7 @@ VA ↔ file offset: `.text` −0xC00, `.rdata` −0xE00 ([PatchIndex](PatchIndex
 python3 tests/run_all.py
 ```
 
-No pytest or game files; discovers `unittest` classes and module-level `test_*` functions, drives `mock_appserver.py` on ephemeral ports, and reports one total: 53 checks (38 unittest + 15 module-level), 0 failed.
+No pytest or game files; discovers `unittest` classes and module-level `test_*` functions, drives `mock_appserver.py` on ephemeral ports, and reports one total with `0 failed` when green.
 
 | test | covers |
 |---|---|

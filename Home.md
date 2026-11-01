@@ -26,7 +26,7 @@ local host and joining client.
 | Host appserver session | No | The host never logs in, so its entity lookups miss; the visible effect is cosmetic | [ListenHost](ListenHost) |
 | Dedicated server | No | no stock launch reaches a server role; the role itself is present in the client (`DedicatedServerManager`, `NM_DedicatedServer`) — see [Roadmap](Roadmap) | [RuledOut](RuledOut#dedicated-server) |
 | Console map entry | No | No `-ExecCmds`, no registered command, and cheats are a Haxe table keyed by strings with spaces | [RuledOut](RuledOut) |
-| Streamote / PGS service | Partial | the client's PGS session legs are served locally (active user, user watcher, channels); polls, votes, mods and bets are not implemented, so the stream layer stays dormant | [Roadmap](Roadmap) |
+| Streamote / PGS service | Partial | the client's PGS session legs are served locally (active user, user watcher, channels, polls, votes, the mod rotation and `stream/profile`); wagers, bets and flash sales are not implemented, so the stream layer stays dormant | [Roadmap](Roadmap) |
 
 ## Conventions
 

@@ -81,7 +81,7 @@ round intro, HUD and timer. Expected failure modes:
 | symptom | first check |
 |---|---|
 | B stays on the loading widget | `play` profile present (`no_loading_screen`) |
-| B connects then reports `The host has left` | A booted straight into `?listen` without logging in — the verified join uses a host that has session context |
+| B connects then reports `The host has left` | A has no session context — check that A is the `host-play` build and logged in, and that H7/H8 are applied |
 | launch does nothing | a stale process still holds UDP 7777 |
 | B cannot reach the mock | pak address and `GUL_BASE` differ, or a firewall blocks the port |
 | `No game session ID was provided` / `No host is currently on the server` | A is missing H7/H8 from the host profile |

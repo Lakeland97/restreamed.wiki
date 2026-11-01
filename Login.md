@@ -36,7 +36,7 @@ gotoState StartingAppServerSession → POST startSession
 
 ## Handshake shapes
 
-`doHandshake` returns a 25-field config object. Fields with reply-shape requirements:
+`doHandshake` returns a 13-field config object. Fields with reply-shape requirements:
 
 | field | requirement |
 |---|---|
