@@ -48,6 +48,17 @@ LocalMapOptions=?game=Tag?listen?IsHost=true?PlayerSessionID=host-1
 The client rewrites this file on exit, so write it while the game is stopped. `?game=` takes a
 `GameModeClassAliases` short name: `Tag`, `FreeForAll`, `Elimination`, `Bitball` ([ListenHost](ListenHost#game-mode-aliases)).
 
+A fresh install may have no `Saved/Config/WindowsNoEditor` directory at all, in which case there is no file
+to edit. The engine accepts the same content from anywhere:
+
+```
+Streamline.host.exe -EngineIni=C:\path\to\engine_listen.ini
+```
+
+A host started that way browses straight to the configured map and opens the listen socket
+(`IpNetDriver listening on port 7777`), with no interaction after launch. Use the `host-play` profile for it:
+plain `host` stops at the launcher check.
+
 ## 4. Start the mock
 
 ```
