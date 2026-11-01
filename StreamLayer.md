@@ -144,9 +144,9 @@ of `QueuedModsRep`.
 A driver therefore has to invoke the on-rep path itself, and that is where it gets awkward. The native
 handler is registered as `{FName, function}` in the class's own table, and its frame layout in this build is
 `Object` at `+0x18` and `Code` at `+0x20`. But the function's first act is to tail-call through the object's
-vtable at `+0x690`, and that path expects a script-VM object — one whose `+0x0C` holds a runtime type id —
+vtable at `+0x690`, and that path expects a script-runtime object — one whose `+0x0C` holds a runtime type id —
 not the `UObject` itself. Handed the game state, it faults. The remaining question is how the driver obtains
-(or constructs) that VM object; it appears to be created on demand, which is also why it cannot be found
+(or constructs) that object; it appears to be created on demand, which is also why it cannot be found
 sitting in memory.
 
 ## What a local replacement needs
