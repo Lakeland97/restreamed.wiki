@@ -78,10 +78,12 @@ the Haxe `connectToServer` builder cannot emit `?listen`, and `switchServerMap` 
 
 ## getServerIp
 
-The party branch of the map picker asks the backend where a host is. The reply is
-`Result.Success(ServerIpResponse)`, whose constructors are declared `SIServer` (0, one argument),
-`SIHostConnected` (1), `SIHostNotConnected` (2) and `SINoFreeServers` (3), the last three with no
-arguments.
+The party branch of the map picker asks the backend where a host is. Like every public-plane op the
+reply is a branch-A `DataStoreUpdateResponse` whose `returnVal` is the `ServerIpResponse`; a bare
+`Result.Success(ServerIpResponse)` fails the datastore gate before the op callback (see
+[Protocol](Protocol#the-two-value-envelope)). The constructors are declared `SIServer` (0, one
+argument), `SIHostConnected` (1), `SIHostNotConnected` (2) and `SINoFreeServers` (3), the last three
+with no arguments.
 
 `SIServer` carries one anonymous object read by name: `host`, `port`, `party`, `playerSession` and
 `gameSession`; the client sets the two session values on the local player and travels to
