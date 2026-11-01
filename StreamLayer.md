@@ -113,6 +113,12 @@ and land on the same mods a caller that was asked every second would see.
 The mock serves this behind `GUL_STREAM`, with `GUL_ROTATION_SEED` fixing the draw. Applying a rotation
 to the game takes the same step as applying a voted winner.
 
+`GET stream/profile` returns the effective profile: mode, poll window, audience size, both seeds, the four
+slots, the rules those values imply, and every mod in the pool with its duration, weight and slot. It is
+assembled from the same inputs the service runs with, so a tool that displays it cannot drift from
+behaviour. Only the Tag allow-list is transcribed; the default and bitball lists are in the templates but
+not yet decoded, so `stream/profile` describes the Tag pool.
+
 ## What a local replacement needs
 
 - **Selection**: a server-owned vote window with a simulated audience, so a solo player still sees a
