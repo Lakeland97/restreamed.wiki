@@ -117,7 +117,7 @@ The calls span many launches. The RECONNECT button produces the same counts with
 | calling the `getSingleton` wrapper fixes the selection | ABI-correct (same args as `getSingletonCosmetic`) but the pick still exits |
 | the empty `colorTheme` map is the problem | the game's own `getSingletonCosmetic` passes `{len 0, ptr 0}` on the pick |
 | create-on-miss builds a usable item entity | the created singleton lacks the checked component and the game's `"Singleton for ..."` formatter faults |
-| adding `?listen` to the picker's travel starts a host | no: the same URL builder still appends `?variant=solo` (`0x142EA73F0`) after `?IsHost=`, and `Solo` requires `NM_Standalone` while `?listen` yields `NM_ListenServer`, so `StartPlay` rejects it; the boot URL avoids this by carrying no variant |
+| adding `?listen` to the picker's travel starts a host | no: the same URL builder still appends `?variant=solo` (`0x142EA73F0`) after `?IsHost=`, and `Solo` requires `NM_Standalone` while `?listen` yields `NM_ListenServer`, so `StartPlay` rejects it; the boot URL avoids this by carrying no variant. Changing the *mode argument* to `url` instead (so the builder emits `?Source=url` and no variant) is byte-designed but **[NOT RUN]** |
 | the wardrobe equip is not recorded | it applies and persists to HOME; only the post-apply refresh shows the error dialog |
 | faking the refresh Result removes the dialog | returning `Success([rbp+0x118])` at `0x1405F8A12` kills the client during TORSO navigation; the slot is not the entity the refresh expects, or its side effects are required |
 | the singleton id is why the refresh misses | changing it to the template id (`0x140894CD5`) only changes the reported id to `item_cos_torso_1`; the container still has no entry |
