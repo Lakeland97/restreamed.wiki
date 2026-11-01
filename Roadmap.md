@@ -39,10 +39,10 @@ What the research has settled: the service transport is already served locally (
 watcher, channels), the applied-mod state is replicated data (`AppliedMod`: `modID`, `modGroupID`,
 `modDuration` on the game state), and the mod catalogue is 29 `game_mod_*` templates. A vote, however,
 is broadcaster-initiated — `startVoting` has no caller without one — so the local stream must start the
-change itself. Two viable paths, in order: write the replicated `ActiveMods` state on the host and let
+change itself. Two viable paths, in order: write the replicated `ActiveModsRep` state on the host and let
 the on-rep path apply it (no service call at all), or drive the vote path once the service shapes are
 established. The first is closer than it looked: the game resolves its own properties by name at runtime
-(`UStruct::FindPropertyByName`-shaped code), so a driver can ask the engine for the `ActiveMods`
+(`UStruct::FindPropertyByName`-shaped code), so a driver can ask the engine for the `ActiveModsRep`
 property, its offset and its element layout instead of hard-coding any of them.
 
 Status: research. See [OpenProblems](OpenProblems) item 4.

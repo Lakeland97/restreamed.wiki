@@ -45,7 +45,7 @@ Chat is separate: `irc.twitch.tv` with `CAP REQ :twitch.tv/commands` and `:tags`
    `votingPollID`, `getRemainingVotingTimeString`.
 3. `finishVoting()` records the winner in `m_modVotedFor`; `IModManager.applyMod` applies it.
 4. The applied state is a replicated UE struct, `AppliedMod`, carrying `modID`, `modGroupID` and
-   `modDuration`, held on the game state as `ActiveMods` and `QueuedMods`; the on-rep path does the work.
+   `modDuration`, held on the game state as `ActiveModsRep` and `QueuedModsRep`; the on-rep path does the work.
    `activateRandomMod` is a poll-free shortcut that applies a mod directly.
 
 Two things found while mapping this:
@@ -123,7 +123,7 @@ not yet decoded, so `stream/profile` describes the Tag pool.
 
 - **Selection**: a server-owned vote window with a simulated audience, so a solo player still sees a
   contest; or the rotation above when there is no audience to vote.
-- **Application**: a small client change that resolves the `ActiveMods` property by name at runtime and
+- **Application**: a small client change that resolves the `ActiveModsRep` property by name at runtime and
   appends the chosen `AppliedMod`, letting replication apply it. The game resolves its own properties by
   name (`UStruct::FindPropertyByName`-shaped), so no offsets need to be hard-coded.
 
