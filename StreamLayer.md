@@ -63,9 +63,12 @@ Two things found while mapping this:
 ## The mod catalogue
 
 Twenty-nine templates, in three groups that act as per-mode allow-lists: `mod_group_default` 28,
-`mod_group_tag` 22, `mod_group_bitball` 21. A Tag match offers the 22; relative to the default list it
-excludes six gameplay-changing mods, and Bitball excludes those six plus `make_it_rain` and
-`wolf_among_us` while adding `points_b_gone`. The full set:
+`mod_group_tag` 22, `mod_group_bitball` 21. Relative to the default list, Tag omits `nerfed`,
+`points_b_gone`, `rise_from_your_graves`, `shady_business`, `spiritual_cleansing` and
+`vengeful_spirits`. Bitball omits those six and also `make_it_rain` and `wolf_among_us`, and adds
+`stop_drop_roll`, the one mod the default list does not carry. A Tag match — the mode that works today —
+offers the 22. The full
+catalogue:
 
 ```
 big_head_mode      bonus_bonus        concrete_shoes    crabcore
@@ -118,8 +121,8 @@ to the game takes the same step as applying a voted winner.
 `GET stream/profile` returns the effective profile: mode, poll window, audience size, both seeds, the four
 slots, the rules those values imply, and every mod in the pool with its duration, weight and slot. It is
 assembled from the same inputs the service runs with, so a tool that displays it cannot drift from
-behaviour. Only the Tag allow-list is transcribed; the default and bitball lists are in the templates but
-not yet decoded, so `stream/profile` describes the Tag pool.
+behaviour. Only the Tag allow-list is transcribed; the default and bitball lists are sized and differenced
+from the templates, so `stream/profile` describes the Tag pool.
 
 ## The broadcaster gate and what it costs
 
