@@ -139,8 +139,15 @@ itself is cached, so a driver can find both without scanning.
 Writing one element is straightforward and harmless: the array reads back exactly as written. It does not
 apply the mod. `ActiveModsRep` is replicated, and the on-rep handler that applies entries runs only when
 the replication system calls it; a standalone match has no connection, so nothing fires. The same is true
-of `QueuedModsRep`. A working driver therefore has to invoke the on-rep path itself, and the calling
-convention for that handler is the open question.
+of `QueuedModsRep`.
+
+A driver therefore has to invoke the on-rep path itself, and that is where it gets awkward. The native
+handler is registered as `{FName, function}` in the class's own table, and its frame layout in this build is
+`Object` at `+0x18` and `Code` at `+0x20`. But the function's first act is to tail-call through the object's
+vtable at `+0x690`, and that path expects a script-VM object — one whose `+0x0C` holds a runtime type id —
+not the `UObject` itself. Handed the game state, it faults. The remaining question is how the driver obtains
+(or constructs) that VM object; it appears to be created on demand, which is also why it cannot be found
+sitting in memory.
 
 ## What a local replacement needs
 
