@@ -108,13 +108,21 @@ and mini-games between rounds. Without it the arena works but the game's identit
   group keeps the original cadence;
 - apply the winner through the existing mod system so the change is real.
 
-**Next step.** The service legs are already served — the mock answers the PGS session
-(`/games/streamline/active_user`), the user watcher (`/users/<id>/updates/<stamp>`) and `/channels`, and
-the client polls them every few seconds with a bearer token. What is missing is the trigger:
+**State of the replacement.** The service legs are served behind `GUL_STREAM`: the PGS session
+(`/games/streamline/active_user`), the user watcher (`/users/<id>/updates/<stamp>`), `/channels`,
+`polls/create`, `channels/<channel>/poll` and `vote/`, plus a vote-free rotation at
+`channels/<channel>/mods` and the effective settings at `stream/profile`. The trigger problem stands:
 `startVoting` has **no static caller** — it is invoked through dynamic dispatch, and the surrounding
-fields (`voteOwnerToken`, `isBroadcastingWithoutFlashSale`, `isFlashSaleOwner`) say the broadcasters
+fields (`voteOwnerToken`, `isBroadcastingWithoutFlashSale`, `isFlashSaleOwner`) say the broadcaster's
 client starts it. Without a broadcaster role nothing calls it, so serving `polls/create` alone changes
-nothing.
+nothing. The rotation sidesteps it: `activateRandomMod` applies a mod with no poll, and the rotation
+exists to drive exactly that.
+
+**Next step.** Write the replicated array. The field is `ActiveModsRep` on `SLGameState` (the
+`ActiveMods` string belongs to the Haxe accessor, not the property). The client resolves it by name at
+runtime — `UStruct::FindPropertyByName`-shaped code, with the resolved property cached — so the offset
+can be read from the running game instead of hard-coded, and only the offset plus the element layout
+stand between the service and a visible change.
 
 The vote flow itself is `startVoting` -> `polls/create` -> poll id -> `/poll` (tally) -> `finishVoting`
 -> `m_modVotedFor` -> `IModManager.applyMod`, with `/vote/` carrying audience votes.
