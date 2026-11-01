@@ -119,6 +119,29 @@ assembled from the same inputs the service runs with, so a tool that displays it
 behaviour. Only the Tag allow-list is transcribed; the default and bitball lists are in the templates but
 not yet decoded, so `stream/profile` describes the Tag pool.
 
+## The broadcaster gate and what it costs
+
+The host onboarding is gated on one served value: the user-watcher record's `roles` array. Unless it
+contains `"broadcaster"`, `NEW MATCH` opens a "READY TO HOST STREAMLINE?" panel that asks for a Streamote
+login; with it, the lobby opens directly. It is a single field in a reply the mock already sends.
+
+Past the gate there is a second one: the lobby's map grid is inert for a single player, and starting the
+match without a selected map logs `Could not find map template for map Entry` and then faults. A practice
+map does not go through the lobby at all, which is why practice is the reliable way into a live match.
+
+## Reading and writing the replicated mod array
+
+The array is `ActiveModsRep` on `SLGameState` at offset `0x480`: a `TArray` of 40-byte elements, with
+`modID` (an `FName`) at +8 and `modDuration` at +32. Three further fields at +0, +4 and +16 are not yet
+identified. The engine's own property lookup resolves it by name and caches the property, and the class
+itself is cached, so a driver can find both without scanning.
+
+Writing one element is straightforward and harmless: the array reads back exactly as written. It does not
+apply the mod. `ActiveModsRep` is replicated, and the on-rep handler that applies entries runs only when
+the replication system calls it; a standalone match has no connection, so nothing fires. The same is true
+of `QueuedModsRep`. A working driver therefore has to invoke the on-rep path itself, and the calling
+convention for that handler is the open question.
+
 ## What a local replacement needs
 
 - **Selection**: a server-owned vote window with a simulated audience, so a solo player still sees a

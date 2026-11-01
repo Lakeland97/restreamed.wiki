@@ -28,7 +28,12 @@ Use separate installs rather than two executables in one folder: the client keep
 options bleed between the two roles.
 
 Launching through Steam supplies the launcher identity, so `client` is not needed. A copy started
-directly needs the identity cave, which is included in `host` and `play`.
+directly needs the identity cave — that is `play`, or `host-play` when the same copy also hosts.
+
+`host` on its own does **not** include the identity cave, and started directly it stops at "Streamline must
+be run online through Steam or Twitch Launcher". `host-play` is `host` plus that cave: it passes the check
+and logs in. Note the trade: once a host logs in it goes to HOME and the `LocalMapOptions` map argument is
+no longer used, so the host no longer boots straight into the listen map.
 
 ## 3. Host map
 
