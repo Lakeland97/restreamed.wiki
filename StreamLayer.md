@@ -137,19 +137,18 @@ The host onboarding is gated on one served value: the user-watcher record's `rol
 contains `"broadcaster"`, `NEW MATCH` opens a "READY TO HOST STREAMLINE?" panel that asks for a Streamote
 login; with it, the lobby opens directly. It is a single field in a reply the mock already sends.
 
-The same role gates a deeper step that no run has reached yet. The post-login player handler starts the
-user watcher and then, when `users[0].roles` contains `broadcaster`, the channel watcher as well, which
-long-polls `channels/<id>/updates` (`0x140D4651C` stores the watcher; the role test is at `0x140D463F7`
-and a roleless array skips the registration). The reply that feeds that handler is the **`user` resource `GET`** issued by `verifyWithPGS`
-(`0x140D488E0`), not the user-watcher long-poll: the handler is that call's continuation, and unknown
-legs used to be answered with `{}`, which reads as `Malformed response` there. So the role has to be on
-the `user` GET reply as well as on the watcher's. That GET is itself conditional: `verifyWithPGS` returns before issuing it when the player holds no
-`pgsToken` (`0x140D4889B`), and the token is copied from `loadPlayerFromSession`'s reply
-(`returnVal.pgsToken`, stored at `0x140D4766D`) before `verifyWithPGS` runs at all — a reply without a
-token, such as the bare handshake config, leaves the chain stopped at its first step. The branch that
-reads the token is itself gated on `playerSessionID` (`0x140D473D5`). No logged session has produced a `channels/<id>/updates`
-request yet, so the channel watcher stays dormant until a profile with a stored session serves the role on
-the `user` GET.
+The same role gates a deeper step: the post-login handler starts the user watcher and, when
+`users[0].roles` contains `broadcaster`, the channel watcher that long-polls `channels/<id>/updates`
+(`0x140D4651C` stores it; the role test is at `0x140D463F7`). The reply it reads is the **`user` resource
+`GET`** issued by `verifyWithPGS` (`0x140D488E0`), and that GET only happens when the player holds a
+non-empty `pgsToken` (`0x140D4889B`). The token arrives from `loadPlayerFromSession`'s reply
+(`0x140D4766D`), on a branch that also requires `playerSessionID` (`0x140D473D5`).
+
+That chain is out of reach on a client build. `loadPlayerFromSession` belongs to a **private** service: the
+`appserver-pvt` base is referenced only inside a branch gated on a caller flag (`0x14056E2ED`), and no
+logged session has ever sent a private op — more than eleven thousand logged requests cover only the public
+`appserver` legs. So the channel watcher cannot start from this client, and the role on its own is not
+enough.
 
 Past the gate there is a second one: the lobby's map grid is inert for a single player, and starting the
 match without a selected map logs `Could not find map template for map Entry` and then faults. A practice
