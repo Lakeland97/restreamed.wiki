@@ -219,7 +219,21 @@ selection path; what it lacks is a reason to choose a particular mod.
   expects a script-runtime object rather than the game state. Steering `ModGroupComponent` — its
   allow-list or its countdown — is the route that leaves the game's own apply-and-replicate path intact.
 
-Open questions: whether the per-mode allow-list can be replaced at runtime or is fixed when the match
-starts; which mods are safe in each mode; and how the tally is nested in the poll object.
+## How a mod is picked once a vote decides
+
+`activateRandomMod` (`0x140BAE1E0`) is the vote path's picker: the mode's group expands into a weighted list
+(`createWeightedModList`, `0x140D49490`), a random index (`0x140865210`) bounded by the list length selects
+an element, and that element is applied at `0x1407BD200` — the same hop `queueSpecificMod` uses. The index
+comes from the CRT's `rand()`, seeded once from `(pid << 16) | pid` xored with `clock()`
+(`0x14084DB6C`-`0x14084DB8E`), so the pick is neither reproducible from game state nor steerable by a
+setting. The per-mode group is an `FName` the game mode writes itself (`mod_group_default`,
+`mod_group_tag`, `mod_group_bitball`) whose contents resolve through the model registry.
+
+So a gateway can tell the game *that* a mod should be applied and *which* one only by naming it on that
+apply hop; it cannot bias the choice with data. And this is the vote path: the path by which an ordinary
+hosted match picks its own mods is still unidentified.
+
+Open questions: whether the per-mode group can be replaced at runtime or is fixed when the match starts;
+which mods are safe in each mode; and how the tally is nested in the poll object.
 
 Related: [Roadmap](Roadmap) · [OpenProblems](OpenProblems) · [Entities](Entities)

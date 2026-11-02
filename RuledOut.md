@@ -102,6 +102,24 @@ The calls span many launches. The RECONNECT button produces the same counts with
 
 **Closed.** Not established; do not assume a retry mechanism.
 
+## A settings or config value can choose the mod a match applies
+
+**Claim.** Mod selection is data-driven, so an ini value, a pak asset or a served reply can steer which
+catalogue mod a match applies.
+
+**Result.** The vote path's picker is `activateRandomMod` (`0x140BAE1E0`): it expands the mode's group into
+a weighted list (`createWeightedModList`, `0x140D49490`), takes a random index (`0x140865210`) bounded by
+the list length, and applies that element (`0x1407BD200`). The index comes from the CRT's `rand()`, seeded
+once from `(pid << 16) | pid` xored with `clock()` (`0x14084DB6C`-`0x14084DB8E`) — no map, mode, ini or
+served value reaches the seed. The mode's group is chosen by an `FName` the game mode writes itself
+(`mod_group_default` / `mod_group_tag` / `mod_group_bitball`, `0x142EAA0B8` / `0x142E98890` / `0x142E40290`),
+and the group's contents resolve through the model registry, not from a reply.
+
+**Closed.** No configuration lever chooses a mod. Repacking the group asset changes which mods are eligible
+and with what weight, not which one is picked; choosing requires an in-process call, and `0x1407BD200` is
+the shortest. This characterises the *vote* path only — the path an ordinary hosted match uses is still
+unidentified ([StreamLayer](StreamLayer)).
+
 ## Corrections
 
 | claim | correction |
