@@ -144,8 +144,10 @@ and a roleless array skips the registration). The reply that feeds that handler 
 (`0x140D488E0`), not the user-watcher long-poll: the handler is that call's continuation, and unknown
 legs used to be answered with `{}`, which reads as `Malformed response` there. So the role has to be on
 the `user` GET reply as well as on the watcher's. That GET is itself conditional: `verifyWithPGS` returns before issuing it when the player holds no
-`pgsToken` (`0x140D4889B`), and the token arrives with a restored session (`Loading from session`), so a
-fresh profile never asks the question at all. No logged session has produced a `channels/<id>/updates`
+`pgsToken` (`0x140D4889B`), and the token is copied from `loadPlayerFromSession`'s reply
+(`returnVal.pgsToken`, stored at `0x140D4766D`) before `verifyWithPGS` runs at all — a reply without a
+token, such as the bare handshake config, leaves the chain stopped at its first step. The branch that
+reads the token is itself gated on `playerSessionID` (`0x140D473D5`). No logged session has produced a `channels/<id>/updates`
 request yet, so the channel watcher stays dormant until a profile with a stored session serves the role on
 the `user` GET.
 
