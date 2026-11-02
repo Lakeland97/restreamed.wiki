@@ -140,10 +140,12 @@ login; with it, the lobby opens directly. It is a single field in a reply the mo
 The same role gates a deeper step that no run has reached yet. The post-login player handler starts the
 user watcher and then, when `users[0].roles` contains `broadcaster`, the channel watcher as well, which
 long-polls `channels/<id>/updates` (`0x140D4651C` stores the watcher; the role test is at `0x140D463F7`
-and a roleless array skips the registration). Two things about it are worth knowing before counting on
-it: which reply feeds that handler is still open — it consumes a service result, and the reply that
-satisfies the onboarding panel above is not proof that it feeds this one — and no logged session has ever
-produced a `channels/<id>/updates` request, so the channel watcher is dormant in every run so far.
+and a roleless array skips the registration). The reply that feeds that handler is the **`user` resource `GET`** issued by `verifyWithPGS`
+(`0x140D488E0`), not the user-watcher long-poll: the handler is that call's continuation, and unknown
+legs used to be answered with `{}`, which reads as `Malformed response` there. So the role has to be on
+the `user` GET reply as well as on the watcher's. No logged session has produced a
+`channels/<id>/updates` request yet, so the channel watcher stays dormant until a reply carries the role
+on that leg.
 
 Past the gate there is a second one: the lobby's map grid is inert for a single player, and starting the
 match without a selected map logs `Could not find map template for map Entry` and then faults. A practice
