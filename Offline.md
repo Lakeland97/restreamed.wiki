@@ -35,6 +35,8 @@ On a fresh profile HOME shows the tutorial panel `WELCOME`, the only non-map ent
   path only adds it to the viewport, and the focus setters have no caller), and no UI-accept key is
   bound. Activation needs a pointer or an in-process call into the tutorial handler.
 - SKIP is inert until `PlayedFirstQuickMatch` binds.
+- With the map entered, Part_1 loads and stays up past five minutes (~2.2 GB resident) in the
+  current build; the travel path itself needs nothing from the backend (see above).
 
 PLAY has no route: `HomePlayMenu` contains no `hn_play` widget (0 assets in 10,291 pak entries), so the fallback lookup fails and the solo helper is not called.
 
