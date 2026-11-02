@@ -34,7 +34,12 @@ On a fresh profile HOME shows the tutorial panel `WELCOME`, the only non-map ent
   (`Button_C` CDO `bIsFocusable=1`), but nothing assigns focus when the popup is shown (the popup
   path only adds it to the viewport, and the focus setters have no caller), and no UI-accept key is
   bound. Activation needs a pointer or an in-process call into the tutorial handler.
-- SKIP is inert until `PlayedFirstQuickMatch` binds.
+- SKIP binds on `PlayedFirstQuickMatch` (`+0xc8`). Two writers set it, and **neither is a match end**:
+  the home-UI builder sets and saves it when the profile already carries progression (either
+  progression getter returns > 1.0 or > 0, `0x14067E0F4`-`0x14067E156`), and the `HomePlayMenu`
+  quickmatch confirm sets it before it queues (`0x14062ED24`). No writer was found on any
+  match-end, round-end, score or tutorial-completion path, so finishing a match does not bind SKIP
+  by itself; any accumulated progress does, the next time the home UI is built.
 - With the map entered, Part_1 loads and stays up past five minutes (~2.2 GB resident) in the
   current build; the travel path itself needs nothing from the backend (see above).
 
