@@ -118,6 +118,13 @@ and land on the same mods a caller that was asked every second would see.
 The mock serves this behind `GUL_STREAM`, with `GUL_ROTATION_SEED` fixing the draw. Applying a rotation
 to the game takes the same step as applying a voted winner.
 
+This route is the gateway's own surface: the client never asks for it. There is no `/mods` path anywhere
+in the executable, and the mod pipeline it does have is scripted — a mod list with weights
+(`mods`, `modWeightOverrides`), a `createWeightedModList`/`validate` step, an apply queue
+(`m_modsToApply`, `storeMods`) and per-stack/per-duration bookkeeping (`m_modsByStack`,
+`m_modsByDuration`). So the rotation is for tools and replacement servers, not something the running game
+reads.
+
 `GET stream/profile` returns the effective profile: mode, poll window, audience size, both seeds, the four
 slots, the rules those values imply, and every mod in the pool with its duration, weight and slot. It is
 assembled from the same inputs the service runs with, so a tool that displays it cannot drift from
