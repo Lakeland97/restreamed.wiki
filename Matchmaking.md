@@ -20,7 +20,7 @@ Chain: `HomeMenu.onPlay → hn_play → hn_join → onQuickmatch → startQuickM
 On the wire the reply is the usual datastore envelope whose `returnVal` is
 `Result.Success(OpenServerResponse.OSServer({host, port, party, playerSession, gameSession}))`; a bare
 `Result.Success(OpenServerResponse)` fails the datastore gate before the callback
-([Protocol](Protocol#the-two-value-envelope)). `OSDisabled` and `OSNoFreeServers` are
+([Protocol](Protocol#reply-envelope)). `OSDisabled` and `OSNoFreeServers` are
 **success-carried variants**, not errors, so a wrong constructor changes navigation without failing;
 the mock serves them behind `GUL_OPEN_SERVER`.
 
@@ -84,7 +84,7 @@ the Haxe `connectToServer` builder cannot emit `?listen`, and `switchServerMap` 
 The party branch of the map picker asks the backend where a host is. Like every public-plane op the
 reply is a branch-A `DataStoreUpdateResponse` whose `returnVal` is the `ServerIpResponse`; a bare
 `Result.Success(ServerIpResponse)` fails the datastore gate before the op callback (see
-[Protocol](Protocol#the-two-value-envelope)). The constructors are declared `SIServer` (0, one
+[Protocol](Protocol#reply-envelope)). The constructors are declared `SIServer` (0, one
 argument), `SIHostConnected` (1), `SIHostNotConnected` (2) and `SINoFreeServers` (3), the last three
 with no arguments.
 
