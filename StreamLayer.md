@@ -143,9 +143,11 @@ long-polls `channels/<id>/updates` (`0x140D4651C` stores the watcher; the role t
 and a roleless array skips the registration). The reply that feeds that handler is the **`user` resource `GET`** issued by `verifyWithPGS`
 (`0x140D488E0`), not the user-watcher long-poll: the handler is that call's continuation, and unknown
 legs used to be answered with `{}`, which reads as `Malformed response` there. So the role has to be on
-the `user` GET reply as well as on the watcher's. No logged session has produced a
-`channels/<id>/updates` request yet, so the channel watcher stays dormant until a reply carries the role
-on that leg.
+the `user` GET reply as well as on the watcher's. That GET is itself conditional: `verifyWithPGS` returns before issuing it when the player holds no
+`pgsToken` (`0x140D4889B`), and the token arrives with a restored session (`Loading from session`), so a
+fresh profile never asks the question at all. No logged session has produced a `channels/<id>/updates`
+request yet, so the channel watcher stays dormant until a profile with a stored session serves the role on
+the `user` GET.
 
 Past the gate there is a second one: the lobby's map grid is inert for a single player, and starting the
 match without a selected map logs `Could not find map template for map Entry` and then faults. A practice
