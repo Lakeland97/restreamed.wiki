@@ -55,6 +55,43 @@ callback walks the array per player state and reads a `rewards` object out of ea
 null guard**, so an object payload (or a missing entry) leaves the walk with a null pointer; the
 array shape is part of the contract.
 
+## Resource watchers
+
+The client keeps one `ModelWatcher` long-poll per PGS resource, all on the same shape:
+
+```
+GET {pgs}<resource>/<id>/updates/<stamp>   ->   {"<resource>": [ {…} ]}
+```
+
+The request side shares a single `/updates` literal (`0x142e67570`); the resource prefix and the
+callback that runs on each delivered update identify the watcher. The reply side is looked up by the
+resource's **plural name**: each reply is read through that resource's accessor, and the accessor does
+a dynamic field lookup with the plural key, then takes element 0.
+
+| Resource | Reply key | Accessor | Update callback |
+|---|---|---|---|
+| `users` | `users` (`0x142e6ca08`) | `getFirstUser` (`0x142f47290`) | `onUserUpdate` (`0x142e67608`) |
+| `parties` | `parties` (`0x142e6a7f0`) | `getFirstParty` (`0x142f47210`) | `onPartyUpdate` (`0x142e67880`) |
+| `channels` | `channels` (`0x142eb7de0`) | `getFirstChannel` (`0x142f472c8`) | `onChannelUpdate` (`0x142f7db78`) |
+| `polls` | `polls` (`0x142f47248`) | `getFirstPoll` (`0x142f47250`) | `onVoteUpdated` (`0x142f39938`) |
+| `wagers` | `wagers` (`0x142f47268`) | `getFirstWager` (`0x142f47270`) | `onUpdateWagers` (`0x142f02000`) |
+| `bingos` | `bingos` (`0x142f47228`) | `getFirstBingo` (`0x142f47230`) | `onBingoUpdate` (`0x1430428f8`) |
+| `flash_sales` | `flash_sales` (`0x142f472a8`) | — | `onFlashSaleUpdated` (`0x142f38b38`) |
+| `scoreboards` | `scoreboards` (`0x142f472e0`) | — | — |
+
+Two consequences for a server:
+
+- A reply under the wrong key is not an error the client reports; the accessor simply reads null, so
+  the watcher behaves as if nothing arrived. A server that answers every `/updates` leg with a `users`
+  array leaves every watcher except the user one permanently empty.
+- The list must stay non-empty. For the user watcher an empty or missing array is documented as an
+  error that restarts the watcher every 10 s ([Login](Login)).
+
+Watchers start in different places: the user watcher at login, the party watcher when `active_party`
+is non-empty, the channel watcher on the broadcast path (`m_channelWatcher` `0x142f7dd38`, beside
+`onChannelUpdate` and `checkCanBroadcast`). The cursor field is `update_stamp` on the user model; the
+equivalent field on the other models is not established.
+
 ## Result and DSUR
 
 `model.Result`:
