@@ -137,6 +137,14 @@ The host onboarding is gated on one served value: the user-watcher record's `rol
 contains `"broadcaster"`, `NEW MATCH` opens a "READY TO HOST STREAMLINE?" panel that asks for a Streamote
 login; with it, the lobby opens directly. It is a single field in a reply the mock already sends.
 
+The same role gates a deeper step that no run has reached yet. The post-login player handler starts the
+user watcher and then, when `users[0].roles` contains `broadcaster`, the channel watcher as well, which
+long-polls `channels/<id>/updates` (`0x140D4651C` stores the watcher; the role test is at `0x140D463F7`
+and a roleless array skips the registration). Two things about it are worth knowing before counting on
+it: which reply feeds that handler is still open — it consumes a service result, and the reply that
+satisfies the onboarding panel above is not proof that it feeds this one — and no logged session has ever
+produced a `channels/<id>/updates` request, so the channel watcher is dormant in every run so far.
+
 Past the gate there is a second one: the lobby's map grid is inert for a single player, and starting the
 match without a selected map logs `Could not find map template for map Entry` and then faults. A practice
 map does not go through the lobby at all, which is why practice is the reliable way into a live match.
