@@ -26,10 +26,12 @@ The goal is not to bring Twitch back. It is to drive the same machinery locally 
 How it fits together: `ModVotingManager.startVoting` creates a poll through the service, `/poll`
 carries the tally, `finishVoting` records the winner, and `IModManager.applyMod` changes the world
 through `PropertyModManager` (`DurationMod`, `ModStack`) against `ModdableComponent` properties.
-The mock already serves the service's session, user watcher and channel legs; what it cannot do is make
-the client start a vote, because `startVoting` is driven by the broadcaster role and has no caller
-without one. The local driver therefore has to start the vote (`startVoting`, or `activateRandomMod`
-for a poll-free change) and, later, stand in for the audience.
+The mock already serves the service's session and channel legs; what it cannot do is reach the layer at
+all. The entry operation sits on a private service base the client only configures behind a flag it does
+not set on a client boot, and no logged session has sent a private operation, so the channel watcher never
+starts and a vote is never offered. That limit is documented with its evidence in
+[StreamLayer](StreamLayer#the-broadcaster-gate-and-what-it-costs); a local driver has to start the change
+itself (`startVoting`, or `activateRandomMod` for a poll-free change) rather than wait for the client.
 
 The vote's service shape is channel-scoped: creation posts `polls/create` and the reply carries
 `poll_id`, while the tally is read from `channels/<channel>/poll` with `options` and `votes`. Those two
