@@ -120,6 +120,13 @@ client starts it. Without a broadcaster role nothing calls it, so serving `polls
 nothing. The rotation sidesteps it: `activateRandomMod` applies a mod with no poll, and the rotation
 exists to drive exactly that.
 
+There is a harder limit underneath both. The stream layer's entry point is reached through a private
+service operation (`loadPlayerFromSession`, on an `appserver-pvt` base) whose configuration is gated on a
+caller flag the client does not set, and no logged session has ever sent a private operation. So on a
+client build the layer is not merely uninstructed — it is unreachable, and a local server cannot start it
+by serving better replies. What the served legs are good for is the replacement path: a gateway other
+clients or tools drive, and the mod rotation, which needs the client to be reachable in the first place.
+
 **Next step.** Steer the game's own choice. The replicated array is not the lever: `ActiveModsRep`,
 `ActiveMods` and `QueuedModsRep` all read empty while a mod is visibly running, and a direct write raises
 no replication delta in this build's push model, so it is never applied. The live state is scripted
