@@ -215,14 +215,15 @@ selection path; what it lacks is a reason to choose a particular mod.
 
 - **Selection**: a server-owned vote window with a simulated audience, so a solo player still sees a
   contest; or the rotation above when there is no audience to vote. The gateway serves both.
-- **Application**: catalogue mods have exactly four application entries, and none of them runs at match
-  start: `activateRandomMod` (the vote layer, `0x140BAE1E0`), `deployActivatedMods` (the flash-sale
-  manager, `0x140BA668E`), `queueSpecificMod` (`0x1407B61D0`, no callers), and the cheat command
-  `modApply` (`0x140D2C0E6`). They all funnel through `0x1407BD200`. Earlier notes said the game applies
-  catalogue mods by itself in a hosted match; that caller list does not support it, and the mod changes
-  seen in hosted play match the game mode's own round modifiers rather than catalogue mods. Writing
-  `ActiveModsRep` is still not a route: the array is append-only through the push model, so a direct write
-  raises no delta.
+- **Application**: catalogue mods have exactly four application entries on the hop `0x1407BD200` —
+  `activateRandomMod` (the vote layer, `0x140BAE1E0`), `deployActivatedMods` (the flash-sale manager,
+  `0x140BA668E`), `queueSpecificMod` (`0x1407B61D0`, no callers) and the cheat command `modApply`
+  (`0x140D2C0E6`) — and none of them runs at match start. Yet catalogue mods are observed live in a listen
+  match from round one, with the HUD card and the real effect (see above). Those two facts do not fit
+  together yet: either an apply path the caller scan cannot see (this build dispatches by name, which is
+  invisible to a direct-call sweep) or a trigger in the listen-host flow is responsible. Settling which is
+  the remaining work. Writing `ActiveModsRep` is still not a route: the array is append-only through the
+  push model, so a direct write raises no delta.
 
 ## How a mod is picked once a vote decides
 
