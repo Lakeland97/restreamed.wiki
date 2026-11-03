@@ -141,3 +141,18 @@ Generated from `tools/patch_client.py`; the tool is authoritative if this table 
 | `all-cosmetics-equip` | `cosmetic_clear_skip`, `cosmetic_nullid_hook`, `cosmetics_all`, `drm_entry_a`, `drm_entry_b`, `drm_entry_c`, `equip_oob_hook`, `equip_own_hook`, `no_loading_screen`, `singleton_iid` | `cosmetic_nullid_cave`, `drm_cave`, `equip_fatal_cave`, `equip_own_cave` |
 | `host` | `activate_server_ret`, `contestants_phase`, `forced_registered`, `gate5b_nop`, `identity_hook`, `inactivity_kick_ret`, `login_retain`, `login_startplay_gate`, `loop3_hook`, `matchover_s2`, `pawn_restart_allow`, `prelogin_nohost`, `prelogin_session`, `register_server_skip`, `round_timer_hook`, `send_match_data_bypass`, `send_match_data_post_skip`, `set_player_defaults_skip`, `startlogin_skip`, `wait_two` | `identity_cave`, `loop3_cave`, `round_timer_cave` |
 | `host-min` | `activate_server_ret`, `forced_registered`, `gate5b_nop`, `inactivity_kick_ret`, `login_retain`, `login_startplay_gate`, `matchover_s2`, `pawn_restart_allow`, `prelogin_nohost`, `prelogin_session`, `register_server_skip`, `send_match_data_bypass`, `send_match_data_post_skip`, `set_player_defaults_skip`, `startlogin_skip`, `wait_two` | — |
+
+## Judging a server implementation
+
+`tools/verify_server.py` is a conformance check for any server, not just this repo's mock:
+
+```
+python3 tools/verify_server.py --base http://127.0.0.1:8096
+```
+
+It sends the legs the client actually sends — `/remoting/appserver/doHandshake` and `startSession`, the auth
+check, the `user` resource, the user watcher, and `parties/create` — and asserts the shape each reply must
+have: an `hxr` envelope carrying a `model.Result`, a JSON `body` token, a non-empty `users` array with an
+integer `update_stamp`, and a party with an `id` and `owner`. Exit 0 when every leg passes, 1 when one does
+not, 2 when the base URL is unreachable. It is deliberately shallow: it answers "does this server belong in
+front of the client?", not "is every reply byte-perfect".
