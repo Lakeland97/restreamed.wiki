@@ -223,8 +223,12 @@ selection path; what it lacks is a reason to choose a particular mod.
   **catalogue** name and short description from the mod's own component, so a visible card implies a catalogue
   mod in state — which is exactly what the empty arrays say cannot be there. There is no `RoundModifier` system
   in the build, and the game modes' named rules (`toggleLavaFloor`, `toggleBoostBonus`, `toggleHidePoints`, the
-  `nerfed` / `killerGhosts` / `ghostBusters` switches) have no display strings of their own. The contradiction
-  is unresolved: the way to close it is one run that reads the arrays and captures the on-screen text together. Writing `ActiveModsRep` is still not a route: the array is append-only through the
+  `nerfed` / `killerGhosts` / `ghostBusters` switches) have no display strings of their own. The one-shot
+  banner (`AppliedModIndicator`) is catalogue-backed too — it renders the same component slots — and its show
+  path never touches the arrays, so a mod can reach the screen without ever being in them. That is the most
+  consistent reading of the three facts (mods visibly apply, arrays read empty, text is catalogue-derived), and
+  it means the arrays are not the mod storage rather than that no mod is running. The run that settles it reads
+  the arrays and captures the screen together. Writing `ActiveModsRep` is still not a route: the array is append-only through the
   push model, so a direct write raises no delta.
 
 ## How a mod is picked once a vote decides
