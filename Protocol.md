@@ -92,6 +92,20 @@ is non-empty, the channel watcher on the broadcast path (`m_channelWatcher` `0x1
 `onChannelUpdate` and `checkCanBroadcast`). The cursor field is `update_stamp` on the user model; the
 equivalent field on the other models is not established.
 
+## Result tags on the wire, and a leg where only the tag matters
+
+A reply's two-value envelope carries `Result` with a constructor index at `+0x1C` in the deserialised form:
+`1` is `Success`, `0` is `Error`, and values ≥ 2 are ignored by the handlers that switch on it. The
+payload (`returnVal`, at `+0x20`) is only read on the branch that needs it, so a handler that never touches
+it cannot be damaged by an empty `DataStoreUpdateResponse`.
+
+`refreshPlayer` is the clearest example: the client calls `POST …/appserver/refreshPlayer` with no arguments
+from the awards screen, and the continuation (`0x140BE6F40`) does nothing with a `Success` payload except set
+one byte (`this+0x42`) and return; it stringifies the payload only on the `Error` branch
+(`error while trying to refresh player: …`). Answering with `Result.Success(<empty DSUR>)` is therefore
+correct for this leg, and a *null* reply would fault where the handler reads the tag. Player state does not
+refresh through this reply on this build — it has to arrive on the datastore-push leg or another operation.
+
 ## Result and DSUR
 
 `model.Result`:
