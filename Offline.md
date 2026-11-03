@@ -46,13 +46,14 @@ On a fresh profile HOME shows the tutorial panel `WELCOME`, the only non-map ent
 PLAY has no route: `HomePlayMenu` contains no `hn_play` widget (0 assets in 10,291 pak entries), so the
 fallback lookup fails and the solo helper is not called.
 
-There is a server-side way out of the one-shot state. The home-UI builder sets the persisted
-`PlayedFirstQuickMatch` whenever the profile's progression reads above 1.0 or above 0
-(`0x14067E0F4`-`0x14067E156`) and saves it, so a profile served with `lastPlayerLevel` above 1 — or with
-any `lastXpIntoLevel` — marks itself as played on the next home build, and SKIP binds. The fields are the
-ones the client reads off the player record (`lastPlayerLevel`, `lastXpIntoLevel`, `lastXpForNextLevel`);
-the mock serves them and selects them with `GUL_PLAYER_LEVEL` / `GUL_PLAYER_XP`. Finishing a match, by
-contrast, sets nothing: the flag has no match-end writer.
+The one-shot state clears itself once the profile has any progression, and that progression is **local**,
+not served. The home-UI builder sets the persisted `PlayedFirstQuickMatch` when the flag is already true, or
+when the local player's `AdvancementComponent` reports a level above 1 or XP above 0
+(`0x14067E0F4`-`0x14067E156`; the operands are read through that component, `0x140BD2BA0`/`0x140BD2E10`), and
+saves it. The session record's `lastPlayerLevel` / `lastXpIntoLevel` / `lastXpForNextLevel` are written *from*
+that component (`cachePlayerLevel`, `0x1407D5300`), so a server cannot raise them into the flag: the direction
+is client to server. The remaining candidate lever is the player **template** property bag, whose
+name-keyed fields can reach `set_xp` — that path is not established.
 
 Suppress the panel with a settings file and launch argument:
 
