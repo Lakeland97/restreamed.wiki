@@ -215,11 +215,14 @@ selection path; what it lacks is a reason to choose a particular mod.
 
 - **Selection**: a server-owned vote window with a simulated audience, so a solo player still sees a
   contest; or the rotation above when there is no audience to vote. The gateway serves both.
-- **Application**: the game applies catalogue mods by itself in a hosted match, so the missing piece is
-  not a way to apply one but a way to choose it. Writing `ActiveModsRep` does not achieve that — the
-  array is replicated through the push model, so a direct write raises no delta, and the on-rep handler
-  expects a script-runtime object rather than the game state. Steering `ModGroupComponent` — its
-  allow-list or its countdown — is the route that leaves the game's own apply-and-replicate path intact.
+- **Application**: catalogue mods have exactly four application entries, and none of them runs at match
+  start: `activateRandomMod` (the vote layer, `0x140BAE1E0`), `deployActivatedMods` (the flash-sale
+  manager, `0x140BA668E`), `queueSpecificMod` (`0x1407B61D0`, no callers), and the cheat command
+  `modApply` (`0x140D2C0E6`). They all funnel through `0x1407BD200`. Earlier notes said the game applies
+  catalogue mods by itself in a hosted match; that caller list does not support it, and the mod changes
+  seen in hosted play match the game mode's own round modifiers rather than catalogue mods. Writing
+  `ActiveModsRep` is still not a route: the array is append-only through the push model, so a direct write
+  raises no delta.
 
 ## How a mod is picked once a vote decides
 
