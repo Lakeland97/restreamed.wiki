@@ -218,12 +218,13 @@ selection path; what it lacks is a reason to choose a particular mod.
 - **Application**: catalogue mods have exactly four application entries on the hop `0x1407BD200` —
   `activateRandomMod` (the vote layer, `0x140BAE1E0`), `deployActivatedMods` (the flash-sale manager,
   `0x140BA668E`), `queueSpecificMod` (`0x1407B61D0`, no callers) and the cheat command `modApply`
-  (`0x140D2C0E6`) — and none of them runs at match start, and the mod arrays stay empty while a mod-like
-  change is visibly running. What a hosted match does show is most consistent with the game modes' own **named
-  rules** — `toggleLavaFloor`, `toggleBoostBonus`, `toggleHidePoints`, and the `nerfedEnabled` /
-  `killerGhostsEnabled` / `ghostBustersEnabled` switches — which are reached by name dispatch too. There is no
-  `RoundModifier` system in the build, so the remaining doubt is the HUD card's wording: if it names a
-  `game_mod_*` id while the arrays are empty, the reading needs revisiting. Writing `ActiveModsRep` is still not a route: the array is append-only through the
+  (`0x140D2C0E6`) — and none of them runs at match start, while the mod arrays measured empty during a
+  mod-like change. The HUD entry that shows a mod (`Component_HUD_ActiveModArea` / `…_ActiveModEntry`) draws a
+  **catalogue** name and short description from the mod's own component, so a visible card implies a catalogue
+  mod in state — which is exactly what the empty arrays say cannot be there. There is no `RoundModifier` system
+  in the build, and the game modes' named rules (`toggleLavaFloor`, `toggleBoostBonus`, `toggleHidePoints`, the
+  `nerfed` / `killerGhosts` / `ghostBusters` switches) have no display strings of their own. The contradiction
+  is unresolved: the way to close it is one run that reads the arrays and captures the on-screen text together. Writing `ActiveModsRep` is still not a route: the array is append-only through the
   push model, so a direct write raises no delta.
 
 ## How a mod is picked once a vote decides
