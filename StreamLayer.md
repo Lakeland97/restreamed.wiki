@@ -142,7 +142,9 @@ The same role gates a deeper step: the post-login handler starts the user watche
 (`0x140D4651C` stores it; the role test is at `0x140D463F7`). The reply it reads is the **`user` resource
 `GET`** issued by `verifyWithPGS` (`0x140D488E0`), and that GET only happens when the player holds a
 non-empty `pgsToken` (`0x140D4889B`). The token arrives from `loadPlayerFromSession`'s reply
-(`0x140D4766D`), on a branch that also requires `playerSessionID` (`0x140D473D5`).
+(`0x140D4766D`), on a branch that also requires `playerSessionID` (`0x140D473D5`). That is a separate copy
+from the bearer the client attaches to plain-JSON PGS legs (it sends `Authorization: Bearer …` on
+`/parties/create`, taken from the auth check), so a server that supplies one has not supplied the other.
 
 That chain is out of reach on a client build. `loadPlayerFromSession` belongs to a **private** service: the
 `appserver-pvt` base is referenced only inside a branch gated on a caller flag (`0x14056E2ED`), and no
