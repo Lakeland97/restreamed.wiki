@@ -69,6 +69,25 @@ Suppress the panel with a settings file and launch argument:
 FirstMatchData=(PlayedFirstQuickMatch=True,SeenGhost=False,PlayedTutorial=True)
 ```
 
+## Maps that ship in the pak
+
+The pak carries nine map locations plus two small utility maps (`Loading`, `Entry`):
+
+| Directory | Entries |
+|---|---|
+| `Tutorial` | 4 files, in two maps — `Part_1` and `Part_2` |
+| `Terminus_4`, `The_Yard`, `WestSide_2`, `GameCon`, `Overpass` | 2 each (persistent level + design/variants) |
+| `Highrise`, `LongWharf`, `Offshore` | 1 each |
+| `Nuketown` | a single `Nuketown.umap` directly under `Maps/` |
+
+Two consequences worth knowing before planning offline play:
+
+- the tutorial is **two maps**, and only `Part_1` has been exercised in this lab; `Part_2` is present and is
+  the natural continuation;
+- the challenge mode has **no maps of its own**. It selects `variant=challenge` (`0x142E5E9D3`) on an ordinary
+  map, so any map a session can load is a candidate — which is why the same map works for practice and for a
+  challenge run.
+
 ## One-shot behaviour
 
 Once `PlayedTutorial` is true:
