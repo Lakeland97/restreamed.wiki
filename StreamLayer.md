@@ -218,11 +218,12 @@ selection path; what it lacks is a reason to choose a particular mod.
 - **Application**: catalogue mods have exactly four application entries on the hop `0x1407BD200` —
   `activateRandomMod` (the vote layer, `0x140BAE1E0`), `deployActivatedMods` (the flash-sale manager,
   `0x140BA668E`), `queueSpecificMod` (`0x1407B61D0`, no callers) and the cheat command `modApply`
-  (`0x140D2C0E6`) — and none of them runs at match start. Yet catalogue mods are observed live in a listen
-  match from round one, with the HUD card and the real effect (see above). Those two facts do not fit
-  together yet: either an apply path the caller scan cannot see (this build dispatches by name, which is
-  invisible to a direct-call sweep) or a trigger in the listen-host flow is responsible. Settling which is
-  the remaining work. Writing `ActiveModsRep` is still not a route: the array is append-only through the
+  (`0x140D2C0E6`) — and none of them runs at match start, and the mod arrays stay empty while a mod-like
+  change is visibly running. What a hosted match does show is most consistent with the game modes' own **named
+  rules** — `toggleLavaFloor`, `toggleBoostBonus`, `toggleHidePoints`, and the `nerfedEnabled` /
+  `killerGhostsEnabled` / `ghostBustersEnabled` switches — which are reached by name dispatch too. There is no
+  `RoundModifier` system in the build, so the remaining doubt is the HUD card's wording: if it names a
+  `game_mod_*` id while the arrays are empty, the reading needs revisiting. Writing `ActiveModsRep` is still not a route: the array is append-only through the
   push model, so a direct write raises no delta.
 
 ## How a mod is picked once a vote decides
