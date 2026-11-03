@@ -233,6 +233,11 @@ So a gateway can tell the game *that* a mod should be applied and *which* one on
 apply hop; it cannot bias the choice with data. And this is the vote path: the path by which an ordinary
 hosted match picks its own mods is still unidentified.
 
+There is no user-level shortcut either. The game ships a cheat catalogue (`modApply`, `modEnable`,
+`modRemove`, `playerBroadcast`, match-control commands) under `utils.AppCheatManager`, but its only entry
+point has no caller and the reachable cheat router does not include it — see
+[RuledOut](RuledOut#an-in-game-cheat-command-can-apply-a-mod).
+
 Open questions: whether the per-mode group can be replaced at runtime or is fixed when the match starts;
 which mods are safe in each mode; and how the tally is nested in the poll object.
 

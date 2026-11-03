@@ -120,6 +120,25 @@ and with what weight, not which one is picked; choosing requires an in-process c
 the shortest. This characterises the *vote* path only — the path an ordinary hosted match uses is still
 unidentified ([StreamLayer](StreamLayer)).
 
+## An in-game cheat command can apply a mod
+
+**Claim.** The game ships cheat commands, so `modApply <id>` typed somewhere is a no-injection way to apply a
+chosen mod.
+
+**Result.** The catalogue exists and is populated. `utils.AppCheatManager` holds the command tree
+(`utils._AppCheatManager.CommandTreeNode`) as `SLGameInstance+0x48`; `sl.game.cheats.GameServerCheats` binds
+`modApply` (`0x140D25DAA`, handler `0x140D26CD0`, body `0x140D2BFA0`) beside `modEnable`, `modDisable`,
+`modRemove`, `playerBroadcast`, `gameRoundNext` and scoring commands, each guarded by `Not in a match.`
+(`0x142F79800`) or `Not a mod: ` (`0x142F79818`). But nothing invokes it: the console's only entry point
+`AppCheatManager.exec` (bound at `0x140D35912` to `0x140D35360`) has **zero** callers, its `exec` literal has
+four references all inside the two library dispatchers, no `ProcessConsoleExec` string exists in the image,
+and the one UE-reachable cheat router (`sl.game.cheats.SLCheatManager.executeCheat`, `0x1408F1500`) carries a
+fixed name set without `modApply`. `AllowCheats` (`0x142F00BF0`) is the native `AGameMode` virtual, an
+error-string name reference inside a member thunk, not a configurable field.
+
+**Closed.** The catalogue is a dead end for a normally launched client. Applying a chosen mod needs an
+in-process call — `0x1407BD200` is the shortest hop — or a build where the console entry is wired up.
+
 ## Corrections
 
 | claim | correction |
