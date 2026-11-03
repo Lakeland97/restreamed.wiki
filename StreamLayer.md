@@ -226,9 +226,9 @@ selection path; what it lacks is a reason to choose a particular mod.
   `nerfed` / `killerGhosts` / `ghostBusters` switches) have no display strings of their own. The one-shot
   banner (`AppliedModIndicator`) is catalogue-backed too — it renders the same component slots — and its show
   path never touches the arrays, so a mod can reach the screen without ever being in them. That is the most
-  consistent reading of the three facts (mods visibly apply, arrays read empty, text is catalogue-derived), and
-  it means the arrays are not the mod storage rather than that no mod is running. The run that settles it reads
-  the arrays and captures the screen together. Writing `ActiveModsRep` is still not a route: the array is append-only through the
+  consistent reading of the three facts (mods visibly apply, arrays read empty, text is catalogue-derived): the
+  arrays would then be a side record rather than the mod storage, and mods would be applying after all. The run
+  that settles it reads the arrays and captures the screen together. Writing `ActiveModsRep` is still not a route: the array is append-only through the
   push model, so a direct write raises no delta.
 
 ## How a mod is picked once a vote decides
