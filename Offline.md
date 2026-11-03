@@ -52,8 +52,11 @@ when the local player's `AdvancementComponent` reports a level above 1 or XP abo
 (`0x14067E0F4`-`0x14067E156`; the operands are read through that component, `0x140BD2BA0`/`0x140BD2E10`), and
 saves it. The session record's `lastPlayerLevel` / `lastXpIntoLevel` / `lastXpForNextLevel` are written *from*
 that component (`cachePlayerLevel`, `0x1407D5300`), so a server cannot raise them into the flag: the direction
-is client to server. The remaining candidate lever is the player **template** property bag, whose
-name-keyed fields can reach `set_xp` — that path is not established.
+is client to server. The player **template** bag cannot change it either: the template store exposes no
+insert or register API and the `player` bag carries no `xp`. The one route that can is an inline
+`AdvancementComponent` instance in the served entity body — the component's name-keyed setter writes `xp`
+straight into `+0x10` (`0x14108DC19`) when the entity graph is applied — but no server in this lab sends one
+yet, and an invalid `levelEntries` value would fault where the flag reads it.
 
 Suppress the panel with a settings file and launch argument:
 
