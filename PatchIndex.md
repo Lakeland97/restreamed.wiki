@@ -29,12 +29,16 @@ zero `No SkeletalMesh` warnings (was 32) and the HOME character is fully dressed
 
 ## Offset rules
 
+Every delta below is the full value to subtract from a VA, image base included — the three low-part forms
+(`0xC00`, `0xE00`, `0x194000`) that used to appear here were the subtraction *without* the base and produced a
+nonsense file offset if followed literally.
+
 | section | VMA | raw | delta | rule |
 |---|---|---:|---|---|
-| `.text` | `0x140001000` | `0x400` | `0xC00` | `file = VA − 0xC00` |
-| `.rdata` | `0x142CC3000` | `0x2CC2200` | `0xE00` | `file = VA − 0xE00` |
-| `.data` | — | — | `0x1200` | `file = VA − 0x140001200` |
-| `.pdata` | `0x143D3D000` | `0x3BA9000` | `0x194000` | `file = VA − 0x140194000` |
+| `.text` | `0x140001000` | `0x400` | `0x140000C00` | `file = VA − 0x140000C00` |
+| `.rdata` | `0x142CC3000` | `0x2CC2200` | `0x140000E00` | `file = VA − 0x140000E00` |
+| `.data` | — | — | `0x140001200` | `file = VA − 0x140001200` |
+| `.pdata` | `0x143D3D000` | `0x3BA9000` | `0x140194000` | `file = VA − 0x140194000` |
 
 Section table at file `0x298`; `.rdata` header at `0x2C0`. `.text` virtual size `0x2CC1D95`, ending at VA `0x142CC2D95`; `.rdata` virtual size `0xDF5AFC`, raw `0xDF5C00`, ending at VA `0x143AB8AFC` with a `0x104`-byte raw tail that the GC patches map into.
 

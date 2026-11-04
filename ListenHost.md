@@ -50,7 +50,7 @@ world falls back to the default game mode. The stream phases (`BettingPhase`,
 
 ## The working host patch set
 
-`.text` file = VA − `0xC00`; `.rdata` file = VA − `0xE00`. Recompute the PE checksum after any edit ([Login](Login#the-pe-checksum)).
+`.text` file = VA − `0x140000C00`; `.rdata` file = VA − `0x140000E00` (the delta includes the image base). Recompute the PE checksum after any edit ([Login](Login#the-pe-checksum)).
 
 | row | purpose | VA | file | original | patch | state |
 |---|---|---|---|---|---|---|

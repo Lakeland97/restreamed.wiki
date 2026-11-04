@@ -23,8 +23,8 @@ Streamline.exe (UE 4.11.2, x64, monolithic, image base 0x140000000)
 | Engine | UE 4.11.2 (`Engine/Build/Build.version`) |
 | Content | `hns-WindowsNoEditor.pak`, 5.2 GiB, UE4 v3, uncompressed, unencrypted |
 | Build tag | `HNS-release.2.7.31` (`Generated/hns-ver-cooked.txt`, log `HNS Version `) |
-| `.text` | VMA `0x140001000`, raw `0x400` → `file = VA − 0xC00` |
-| `.rdata` | VMA `0x142CC3000`, raw `0x2CC2200` → `file = VA − 0xE00` |
+| `.text` | VMA `0x140001000`, raw `0x400` → `file = VA − 0x140000C00` |
+| `.rdata` | VMA `0x142CC3000`, raw `0x2CC2200` → `file = VA − 0x140000E00` |
 
 The two deltas differ by `0x200`; mapping is section-aware. The depot holds one binary: no
 `StreamlineServer.exe`, no `-server` switch, no `GIsServer` boot path reaching gameplay
