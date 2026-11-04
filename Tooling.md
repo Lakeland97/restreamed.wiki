@@ -5,6 +5,30 @@ starts the game. The index below covers the parts used by the investigation; the
 includes `tools/patch_client.py` (byte-verified profiles), `tools/registry_server.py` (server list,
 heartbeats, liveness probes) and `tools/overlay/` (out-of-process UI for unpatched clients).
 
+## Every published tool
+
+The public tree ships these under `tools/`. Each entry says what it is for; the sections below cover the ones
+the investigation leans on most.
+
+| tool | what it is |
+|---|---|
+| `mock_appserver.py` | the reference server: haxe.remoting plus the plain-JSON PGS legs |
+| `tools/haxe_ser.py` | serializer/deserializer for the game's wire format |
+| `tools/hxinflate.py` | parser for the entity type-info stream |
+| `tools/pakdump.py` | UE4 v3 pak reader: `info`, `list`, `extract` |
+| `tools/pak_patch_url.py` | same-length URL patch with the three hash refreshes; reversible |
+| `tools/build_host.py` | build a patched listen-host client from your own exe |
+| `tools/patch_client.py` | profile-driven patcher (client, cosmetics, host) with byte verification |
+| `tools/fix_pe_checksum.py` | recompute the PE optional-header checksum; `--check` reports stored vs computed |
+| `tools/registry_server.py` | community-server registry: heartbeats, TTL, liveness probes |
+| `tools/verify_server.py` | conformance check for any server implementation |
+| `tools/stream_engine.py` | the stream layer's selection engine: polls, simulated audience, weighted rotation |
+| `tools/mdread.py` | minidump reader: exception record, threads, modules, raw stack scan |
+| `tools/memdump.py` | hexdump arbitrary addresses out of a minidump |
+| `tools/unwind.py`, `tools/stackscan.py`, `tools/throwscan.py`, `tools/u16scan.py` | analysis helpers for a dump or an image |
+| `tools/frida_mod_poll.py`, `tools/frida_mod_banner_watch.py` | probe scripts: poll the mod arrays; print the mod a banner shows |
+| `tools/overlay/` | out-of-process overlay for unpatched clients |
+
 ## mock_appserver.py
 
 `ThreadingHTTPServer` speaking haxe.remoting (`__x` in, `hxr` + serialized out), logging each request raw and decoded.
