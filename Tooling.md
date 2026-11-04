@@ -154,17 +154,20 @@ or cookie rather than its address, and keeps it stable across that session's ope
 
 ## Profile to patch matrix
 
-Generated from `tools/patch_client.py`; the tool is authoritative if this table drifts.
+Generated from `tools/patch_client.py`; the tool is authoritative if this table drifts, and
+`scripts/check_patch_matrix.py` fails when it does. A site named `…_hook` is a byte patch at a site; a cave is
+the injected stub space it jumps into.
 
 | profile | byte sites | caves |
 |---|---|---|
-| `client` | `drm_entry_a`, `drm_entry_b`, `drm_entry_c` | `drm_cave` |
-| `home-model` | `cosmetic_clear_skip`, `drm_entry_a`, `drm_entry_b`, `drm_entry_c` | `drm_cave` |
-| `play` | `cosmetic_clear_skip`, `drm_entry_a`, `drm_entry_b`, `drm_entry_c`, `no_loading_screen` | `drm_cave` |
 | `all-cosmetics` | `cosmetic_clear_skip`, `cosmetic_nullid_hook`, `cosmetics_all`, `drm_entry_a`, `drm_entry_b`, `drm_entry_c`, `no_loading_screen` | `cosmetic_nullid_cave`, `drm_cave` |
 | `all-cosmetics-equip` | `cosmetic_clear_skip`, `cosmetic_nullid_hook`, `cosmetics_all`, `drm_entry_a`, `drm_entry_b`, `drm_entry_c`, `equip_oob_hook`, `equip_own_hook`, `no_loading_screen`, `singleton_iid` | `cosmetic_nullid_cave`, `drm_cave`, `equip_fatal_cave`, `equip_own_cave` |
+| `client` | `drm_entry_a`, `drm_entry_b`, `drm_entry_c` | `drm_cave` |
+| `home-model` | `cosmetic_clear_skip`, `drm_entry_a`, `drm_entry_b`, `drm_entry_c` | `drm_cave` |
 | `host` | `activate_server_ret`, `contestants_phase`, `forced_registered`, `gate5b_nop`, `identity_hook`, `inactivity_kick_ret`, `login_retain`, `login_startplay_gate`, `loop3_hook`, `matchover_s2`, `pawn_restart_allow`, `prelogin_nohost`, `prelogin_session`, `register_server_skip`, `round_timer_hook`, `send_match_data_bypass`, `send_match_data_post_skip`, `set_player_defaults_skip`, `startlogin_skip`, `wait_two` | `identity_cave`, `loop3_cave`, `round_timer_cave` |
 | `host-min` | `activate_server_ret`, `forced_registered`, `gate5b_nop`, `inactivity_kick_ret`, `login_retain`, `login_startplay_gate`, `matchover_s2`, `pawn_restart_allow`, `prelogin_nohost`, `prelogin_session`, `register_server_skip`, `send_match_data_bypass`, `send_match_data_post_skip`, `set_player_defaults_skip`, `startlogin_skip`, `wait_two` | — |
+| `host-play` | `activate_server_ret`, `contestants_phase`, `cosmetic_clear_skip`, `drm_entry_a`, `drm_entry_b`, `drm_entry_c`, `forced_registered`, `gate5b_nop`, `identity_hook`, `inactivity_kick_ret`, `login_retain`, `login_startplay_gate`, `loop3_hook`, `matchover_s2`, `no_loading_screen`, `pawn_restart_allow`, `prelogin_nohost`, `prelogin_session`, `register_server_skip`, `round_timer_hook`, `send_match_data_bypass`, `send_match_data_post_skip`, `set_player_defaults_skip`, `startlogin_skip`, `wait_two` | `drm_cave`, `identity_cave`, `loop3_cave`, `round_timer_cave` |
+| `play` | `cosmetic_clear_skip`, `drm_entry_a`, `drm_entry_b`, `drm_entry_c`, `no_loading_screen` | `drm_cave` |
 
 ## Judging a server implementation
 
