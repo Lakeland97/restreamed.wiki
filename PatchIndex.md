@@ -65,7 +65,8 @@ Every cave injected by the profiles, by VA range. Ranges are exclusive at the en
 | null-id cave | `0x143FB4788`-`0x143FB479F` | 23 bytes; `.pdata` tail, own header edits |
 | DRM cave | `0x142CC2D95`-`0x142CC2DFD` | 104 bytes; client profile, `.text` raw tail — this one **overwrites real bytes** (the 104-byte tail past `.text`'s virtual size but inside its raw extent), so unlike the others it is not free space |
 
-`.rdata` VirtualSize ends at `0x143AB8C00`, so 12 bytes remain after the round-timer cave. All six `.rdata`/`.pdata`
+`.rdata`'s raw extent ends at `0x143AB8C00` (its VirtualSize ends at `0x143AB8AFC`, where the first cave begins),
+so 12 bytes remain after the round-timer cave. All six `.rdata`/`.pdata`
 caves are checked to be zero-filled in the shipped image; the DRM cave is the exception and is checked for span
 and mapping only. Retired
 diagnostic stubs shared these addresses: the liveness stub occupied `0x143AB8AFC`-`0x143AB8BD3` and the
