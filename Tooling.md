@@ -26,7 +26,7 @@ the investigation leans on most.
 | `tools/mdread.py` | minidump reader: exception record, threads, modules, raw stack scan |
 | `tools/memdump.py` | hexdump arbitrary addresses out of a minidump |
 | `tools/unwind.py`, `tools/stackscan.py`, `tools/throwscan.py`, `tools/u16scan.py` | analysis helpers for a dump or an image |
-| `tools/frida_mod_poll.py`, `tools/frida_mod_banner_watch.py`, `tools/frida_mod_truth.py` | probe scripts: poll the mod arrays; print the mod a banner shows; or do both in one attach with a verdict |
+| `tools/frida_mod_banner_watch.py`, `tools/frida_mod_truth.py` | probe scripts: print the mod a banner shows, or watch the banner and poll the mod arrays in one attach with a verdict |
 | `tools/overlay/` | out-of-process overlay for unpatched clients |
 
 ## mock_appserver.py
