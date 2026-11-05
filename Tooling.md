@@ -17,7 +17,7 @@ the investigation leans on most.
 | `tools/hxinflate.py` | parser for the entity type-info stream |
 | `tools/pakdump.py` | UE4 v3 pak reader: `info`, `list`, `extract` |
 | `tools/pak_patch_url.py` | same-length URL patch with the three hash refreshes; reversible |
-| `tools/build_host.py` | build a patched listen-host client from your own exe |
+| `tools/build_host.py` | the original ni13 recipe: byte patches only, no cave support, so started directly it stops at the launcher check. Kept for reproducing that build; use `patch_client.py --profile host-play` for a host that logs in |
 | `tools/patch_client.py` | profile-driven patcher (client, cosmetics, host) with byte verification |
 | `tools/fix_pe_checksum.py` | recompute the PE optional-header checksum; `--check` reports stored vs computed |
 | `tools/registry_server.py` | community-server registry: heartbeats, TTL, liveness probes |
