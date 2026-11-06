@@ -280,8 +280,13 @@ Three details decide whether it works, and each was found the hard way:
   read-only section crash the client; cells built on the stack do not.
 - **Pre-call stack alignment is 16 bytes.** Three pushes and a `0x48` subtraction work; `0x40` does not.
 
-Limits, stated plainly: the profile is experimental and not in the release patcher; it *substitutes* the
-game's random pick rather than adding a mod alongside it; it was exercised on one map and one mode; and the mod
-id is baked into the patch, so choosing it at runtime (and firing at a chosen instant) is still open work.
+The profile is `host-mod`. The id is not baked in: the overlay polls the service's current mod and writes it
+to a small shared cell, and the cave applies whatever the cell holds — verified end to end in a match, with the
+cell following the rotation live. When the cell is empty (no service, or a failed fetch) the cave replays the
+game's own pick, so an unconfigured client behaves exactly as stock.
+
+Limits, stated plainly: the profile is experimental; it *substitutes* the game's random pick rather than adding
+a mod alongside it; it was exercised on one map and one mode; and it fires when the game next picks a mod
+(about once a round) rather than at a chosen instant.
 
 Related: [Roadmap](Roadmap) · [OpenProblems](OpenProblems) · [Entities](Entities)
