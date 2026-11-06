@@ -61,6 +61,7 @@ Every cave injected by the profiles, by VA range. Ranges are exclusive at the en
 | equip fatal cave | `0x143AB8B1B`-`0x143AB8B34` | 25 bytes; wardrobe profiles |
 | equip own cave | `0x143AB8B34`-`0x143AB8B5E` | 42 bytes; wardrobe profiles |
 | identity cave | `0x143AB8B60`-`0x143AB8BDD` | 125 bytes; host profile |
+| mod apply cave | `0x143FB4700`-`0x143FB477C` | 124 bytes; `host-mod` (experimental) — reads the shared cell and calls the game's apply hop |
 | round-timer cave | `0x143AB8BDD`-`0x143AB8BF4` | 23 bytes; host profile |
 | null-id cave | `0x143FB4788`-`0x143FB479F` | 23 bytes; `.pdata` tail, own header edits |
 | DRM cave | `0x142CC2D95`-`0x142CC2DFD` | 104 bytes; client profile, `.text` raw tail — this one **overwrites real bytes** (the 104-byte tail past `.text`'s virtual size but inside its raw extent), so unlike the others it is not free space |
