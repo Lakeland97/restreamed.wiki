@@ -253,4 +253,14 @@ point has no caller and the reachable cheat router does not include it — see
 Open questions: whether the per-mode group can be replaced at runtime or is fixed when the match starts;
 which mods are safe in each mode; and how the tally is nested in the poll object.
 
+
+## Why the layer does not start from a stock client
+
+The live layer is entered through a private-service call: the channel watcher starts from
+`loadPlayerFromSession` on the appserver-private base, and that base is used only on a branch the caller has to
+open. A recorded session of more than eleven thousand requests contains none of those calls, and a
+listen-booted match never polls the channel list at all. No lobby flow, role or channel reply therefore
+reaches the layer in this build; it needs a client configuration that actually speaks the private service.
+The local replacement serves the layer's read side, and the game's own mods run under their own rules —
+making the service choose a mod needs an in-process call, not another endpoint.
 Related: [Roadmap](Roadmap) · [OpenProblems](OpenProblems) · [Entities](Entities)
