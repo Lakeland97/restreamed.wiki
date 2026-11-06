@@ -263,4 +263,25 @@ listen-booted match never polls the channel list at all. No lobby flow, role or 
 reaches the layer in this build; it needs a client configuration that actually speaks the private service.
 The local replacement serves the layer's read side, and the game's own mods run under their own rules —
 making the service choose a mod needs an in-process call, not another endpoint.
+
+## A tested in-process path (experimental)
+
+A client patch can apply a chosen catalogue mod inside a live match. The game already applies its own mods
+through `applyMod` on the game state, called from `activateRandomMod`; a patch that hooks that call can hand the
+same function a different mod id. Verified in a hosted match: two applications in one match, HUD and game state
+intact, host stable.
+
+Three details decide whether it works, and each was found the hard way:
+
+- **Hook the game's own call site**, where the game-mode object is already in the register the function expects.
+  Reaching the same function from a lifecycle hook instead, with a guessed object, faults.
+- **The argument cells must be writable.** They are two 16-byte values — the mod id as
+  `{u32 length; u32 pad; char *chars}` and an empty one — and the callee writes into them. Cells placed in a
+  read-only section crash the client; cells built on the stack do not.
+- **Pre-call stack alignment is 16 bytes.** Three pushes and a `0x48` subtraction work; `0x40` does not.
+
+Limits, stated plainly: the profile is experimental and not in the release patcher; it *substitutes* the
+game's random pick rather than adding a mod alongside it; it was exercised on one map and one mode; and the mod
+id is baked into the patch, so choosing it at runtime (and firing at a chosen instant) is still open work.
+
 Related: [Roadmap](Roadmap) · [OpenProblems](OpenProblems) · [Entities](Entities)
