@@ -65,6 +65,7 @@ The build needs an import library for `d3dcompiler_47.dll`; the UCRT API-set DLL
 - The host panel is a placeholder. Hosting cannot use `ClientTravel` (a map name returns to the
   menu). The engine path is `UWorld::ServerTravel` at vtable slot 63 (`+0x1F8`, `0x1417D6A70`); the
   Haxe wrapper `FUN_1403a3050(UWorld*, uintptr_t hxString, bool, bool)` decodes the string handle
-  (even -> `*(handle+0x18)` is an `FString`; odd -> `handle-1` inline) and calls it. The world handle
+  (even -> the `FString` sits at `handle+0x18`; odd -> at `handle-1`) and calls it; the handle is built
+  from `{byte length, UTF-8 bytes}`, as the game's own `switchServerMap` closure does. The world handle
   and the correct argument form are still being wired.
 - Rows are fetched every 10 seconds while the panel is open; there is no latency measurement yet.
