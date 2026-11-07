@@ -109,11 +109,13 @@ and mini-games between rounds. Without it the arena works but the game's identit
   group keeps the original cadence;
 - apply the winner through the existing mod system so the change is real.
 
-**State of the replacement.** The service legs are served behind `GUL_STREAM`: the PGS session
+**State of the replacement.** The service legs are served: the PGS session
 (`/games/streamline/active_user`), the resource watchers (`/<resource>/<id>/updates/<stamp>`, each
 answered under its own plural key), `/channels`,
 `polls/create`, `channels/<channel>/poll` and `vote/`, plus a vote-free rotation at
-`channels/<channel>/mods` and the effective settings at `stream/profile`. The trigger problem stands:
+`channels/<channel>/mods` and `channels/<channel>/mods/current`, and the effective settings at
+`stream/profile`. None of these needs a knob to answer; `GUL_STREAM=1` only adds the simulated live
+channel to the `/channels` list the home menu renders. The trigger problem stands:
 `startVoting` has **no static caller** — it is invoked through dynamic dispatch, and the surrounding
 fields (`voteOwnerToken`, `isBroadcastingWithoutFlashSale`, `isFlashSaleOwner`) say the broadcaster's
 client starts it. Without a broadcaster role nothing calls it, so serving `polls/create` alone changes

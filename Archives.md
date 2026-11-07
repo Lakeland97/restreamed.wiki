@@ -119,10 +119,13 @@ Levers: `GUL_TRACK_PUSH_PLAYER=1` re-pushes the entity once on the first post-`L
 | `/users/<id>/updates/<n>` | user object, advancing `update_stamp`, `active_party: ""` | **O** |
 | `/channels` | `{"live_channels": []}` | **O** |
 | `/parties`, `/wagers`, `/games/*` | one generic `PGS_PARTY` blob | **O** path, **U** shape |
-| `polls/create`, `channels/<c>/poll`, `/vote` | a real poll with options and a tally, behind `GUL_STREAM` | **O** |
-| `channels/<c>/mods`, `stream/profile` | the vote-free rotation and its profile, behind `GUL_STREAM` | **O** |
-| `/remoting-config` | session context only with `GUL_RCONF` | **O** |
+| `polls/create`, `channels/<c>/poll`, `/vote` | a real poll with options and a tally | **O** |
+| `channels/<c>/mods`, `channels/<c>/mods/current`, `stream/profile` | the vote-free rotation, the current slot, and the profile | **O** |
+| `/remoting-config` | session context instead of `{}` only with `GUL_RCONF=1` | **O** |
 | `/auth/twitch`, `/_/callback` | no handler → `{}`; onboarding and link-account legs | **O** |
+
+The stream routes answer regardless of `GUL_STREAM`; `GUL_STREAM=1` only adds the simulated live channel to the
+`/channels` list the home menu renders.
 
 ## Open unknowns
 
