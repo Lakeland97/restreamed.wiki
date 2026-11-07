@@ -115,8 +115,22 @@ and land on the same mods a caller that was asked every second would see.
             "ends_at": 1760000060, "remaining": 43, "duration": 60}]}
 ```
 
-The mock serves this behind `GUL_STREAM`, with `GUL_ROTATION_SEED` fixing the draw. Applying a rotation
-to the game takes the same step as applying a voted winner.
+`GET channels/<channel>/mods/current` returns the one slot a caller that applies a single mod at a time should
+use — the most recently started slot that is still running, ties falling to the lower slot number, or `null` when
+none is:
+
+```json
+{"mod": {"mod": "game_mod_floor_is_lava", "slot": 1, "started_at": 1794036506.054799,
+         "ends_at": 1794036566.054799, "remaining": 43, "duration": 60}}
+```
+
+The `host-mod` overlay polls this route and writes the id into the shared cell its cave reads, which is why the
+game applies the service's current mod without any new endpoint in the client.
+
+The mock serves both rotation routes unconditionally: they are a pure function of `GUL_ROTATION_SEED` and the
+instant asked for. `GUL_STREAM=1` gates only the **channel list** (`live_channels`) that the home menu renders,
+and `GUL_STREAM_SEED`/`GUL_STREAM_WINDOW`/`GUL_STREAM_AUDIENCE` configure the simulated audience. Applying a
+rotation to the game takes the same step as applying a voted winner.
 
 This route is the gateway's own surface: the client never asks for it. There is no `/mods` path anywhere
 in the executable, and the mod pipeline it does have is scripted — a mod list with weights
