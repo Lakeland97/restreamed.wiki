@@ -58,6 +58,11 @@ is the prerequisite for creating a match. The direct `?listen` boot used by the 
 for that gate; the host still has to pass the launcher check and reach the mock login (`host-play`), and
 then a joiner is accepted and the match replicates to both peers.
 
+The travel call behind that panel is not a missing capability: `UWorld.serverTravel` takes an hxcpp string
+handle, which the wrapper decodes by adding the `0x18` payload offset to an even handle (or clearing the tag
+of an odd one), and the game's own server-switch closure builds that handle from a byte length and UTF-8
+bytes. What is missing is the wiring from the panel to that call, not the call's form.
+
 ## A host that is not a player
 
 Today the host is always a player: the match lives inside somebody's client. That ties the world to
