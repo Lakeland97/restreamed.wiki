@@ -61,7 +61,8 @@ then a joiner is accepted and the match replicates to both peers.
 The travel call behind that panel is not a missing capability: `UWorld.serverTravel` takes an hxcpp string
 handle, which the wrapper decodes by adding the `0x18` payload offset to an even handle (or clearing the tag
 of an odd one), and the game's own server-switch closure builds that handle from a byte length and UTF-8
-bytes. What is missing is the wiring from the panel to that call, not the call's form.
+bytes. A stub that performs that call from the panel's click exists and has been checked byte-for-byte
+against a copy of the binary; what has not happened is the run that watches it travel.
 
 ## A host that is not a player
 
