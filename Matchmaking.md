@@ -77,7 +77,9 @@ and `serverTravel` have no call site on that chain, and `?listen` appears nowher
 
 Hosting is therefore a boot URL (`GameDefaultMap` plus `LocalMapOptions=?game=Tag?listen?IsHost=true`);
 the Haxe `connectToServer` builder cannot emit `?listen`, and `switchServerMap` appends only
-`?game=`/`?variant=`.
+`?game=`/`?variant=`. A client patch can still call that travel wrapper directly with a literal URL — the
+`?listen` would come from the patch, not from the game — which is what the NEW MATCH stub does; that travel has
+not been run.
 
 ## getServerIp
 
