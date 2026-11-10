@@ -65,9 +65,10 @@ Two things found while mapping this:
 Twenty-nine templates, in three groups that act as per-mode allow-lists: `mod_group_default` 28,
 `mod_group_tag` 22, `mod_group_bitball` 21. Relative to the default list, Tag omits `nerfed`,
 `points_b_gone`, `rise_from_your_graves`, `shady_business`, `spiritual_cleansing` and
-`vengeful_spirits`. Bitball omits those six and also `make_it_rain` and `wolf_among_us`, and adds
-`stop_drop_roll`, the one mod the default list does not carry. A Tag match — the mode that works today —
-offers the 22. The full
+`vengeful_spirits`. Bitball omits six of those (all but `points_b_gone`) and also `make_it_rain` and
+`wolf_among_us` — seven — and adds nothing. `stop_drop_roll` is defined in the catalogue but listed in no
+group, so no mode's allow-list can draw it: the 29th template is not a 28th default member. A Tag match — the
+mode that works today — offers the 22. The full
 catalogue:
 
 ```
