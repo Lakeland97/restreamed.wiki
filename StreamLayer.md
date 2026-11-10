@@ -86,12 +86,14 @@ Each is a `game_mod_*` template, so a mod is identified by a template id and no 
 Each template also carries its own parameters: a `duration` in seconds (15 to 60), a selection `weight`
 (1 to 4), a `price` in the flash-sale currency (500 to 75,000) and a `bingoGroup` (1 to 4). So a vote can
 be weighted, a sale priced, and an applied mod timed — all from the template, with nothing hard-coded.
-Their blueprints differ in what they touch: `floor_is_lava`, `stop_drop_roll`, `sandstorm` and
-`wolf_among_us` ship map or fog actors; `big_head_mode`, `concrete_shoes`, `no_touching`,
-`perpetual_motion`, `pleb` and `pogo` reference the player pawn, and `make_it_rain` / `no_touching` also
-reference the seek pawn. The remainder reference no external asset and are the natural first candidates
-for a driver test. (The pak also carries helper actor assets — lava per map, smoke, fog — beside the 29
-templates, so counts differ depending on whether templates or assets are being counted.)
+Their blueprints differ in what they touch: `stop_drop_roll`, `sandstorm`, `wolf_among_us` and
+`ugh_ice_level` ship or import actor assets (lava base, fog, smoke, ice); `floor_is_lava` references no
+external path itself but toggles the map's lava actor, and its folder carries `game_mod_lava_actor_base`,
+which `stop_drop_roll` imports. `big_head_mode`, `concrete_shoes`, `no_touching`, `perpetual_motion`, `pleb`
+and `pogo` reference the player pawn, and `make_it_rain` / `no_touching` also reference the seek pawn
+(`make_it_rain` also ships a pickup). The remainder reference no other asset path and are the natural first
+candidates for a driver test. (The pak also carries helper actor assets — lava per map, smoke, fog, ice —
+beside the 29 templates, so counts differ depending on whether templates or assets are being counted.)
 
 ## Rotation without a vote
 
