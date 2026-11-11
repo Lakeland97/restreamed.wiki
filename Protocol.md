@@ -13,7 +13,7 @@ entity payloads use hxInflate.
 | Headers | `x-haxe-remoting: 1`, `x-hns-clientversion: HNS-release.2.7.31`, `Accept: */*`, UA `game=hns, engine=UE4, version=4.11.2-0+UE4` |
 | Private plane | `/remoting-pvt/<conn>/<op>` + `X-HNS-Auth: Shared-256: <hmac>`; needs `HNS_SHARED_KEY` (`FUN_14056e100`) |
 | Reply | `hxr` + serialized body, `text/plain` |
-| Compression | none; `zlib`/`deflate` (`GUL_COMPRESS`) unused |
+| Compression | none: the client sends and accepts no compressed body. The mock's `GUL_COMPRESS` modes are probe scaffolding and are misread by the client |
 
 ```
 POST /remoting/appserver/startSession

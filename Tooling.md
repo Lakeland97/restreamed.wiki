@@ -59,7 +59,7 @@ Knobs:
 
 | group | variables |
 |---|---|
-| transport | `GUL_BASE`, `GUL_BIND`, `GUL_COMPRESS` (`none`/`zlib`/`raw`/`raw4`), `GUL_LOG_REQ` |
+| transport | `GUL_BASE`, `GUL_BIND`, `GUL_COMPRESS` (experimental: the client accepts only `none`; the `zlib`/`raw`/`raw4` modes are probe scaffolding), `GUL_LOG_REQ` |
 | handshake | `GUL_M_DRM`, `GUL_M_DRM_ARG`, `GUL_SERVER_ENV`, `GUL_COOLDOWN` |
 | session | `GUL_CTX_MINIMAL`, `GUL_CTX_EXTRA`, `GUL_CTX_DROP`, `GUL_CTX_PROVIDER_ENUM`, `GUL_CTX_PROVIDER_IDX`, `GUL_RCONF` |
 | branch B | `GUL_DSUR_B`, `GUL_DSUR_B_OPS`, `GUL_DSUR_DIRECT`, `GUL_DSUR_DIRECT_OPS`, `GUL_DSUR_DIRECT_VALUE` |
