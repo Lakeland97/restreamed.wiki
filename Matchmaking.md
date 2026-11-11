@@ -125,9 +125,8 @@ nwY12:model.ResultY7:Success:1wY23:appserver.api.UrlActionY9:UJoinGame:0oY4:host
   an unknown op — makes the dynamic cast return null and the next instruction
   (`MOVSXD RCX,[RAX+0x1c]` at `0x1406724c4`) dereferences `0x1c`: access violation. An unimplemented
   `processUrl` crashes the client rather than being ignored.
-- Both `w` and `j` enum forms work; `j` enforces arity, so it must declare `:1`.
-  `haxe_ser.Unserializer` does not implement `w`, so round-tripping this reply through it raises
-  `unknown token 'w'`.
+- Both `w` and `j` enum forms work; `j` enforces arity, so it must declare `:1`. `w` carries the
+  constructor's name, `j` its index; `haxe_ser.Unserializer` reads both.
 
 ### UrlAction dispatch
 

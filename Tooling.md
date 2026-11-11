@@ -74,14 +74,14 @@ The `_RAW` knobs take wire text, not JSON. Passing `["x"]` emits literal bracket
 Wire-format serializer/deserializer and builders.
 
 - Tokens: `n t f z i d k m p y R o g a h u r x b h`.
-- `Serializer.value()`: dict → anonymous object or StringMap; list → array with `u<n>` null runs; `str` → `y<len>:`; `HxEnum` → `w…`; `HxClass`/`HxInstance` → declarations + `T<idx>:`.
+- `Serializer.value()`: dict → anonymous object or StringMap; list → array with `u<n>` null runs; `str` → `y<len>:`; `HxEnum` → `j…` (type name as a `y` string, then `:<constructor index>:<arg count>` + args; the hand-built handshake prefixes use the other accepted form, `w<typeName><constructorName>:<arg count>` + args); `HxClass`/`HxInstance` → declarations + `T<idx>:`.
 - `RawFragment` splices verbatim wire text. It is a `str` subclass, so its check precedes the String branch.
 - `handshake_response(config)` — `[V decl][Result.Success(T0 instance)]`.
 - `handshake_result_dsur(config)` — `[n][Result.Success(DSUR)]`, the universal accepted form.
 - `dsur_branch_b(config, entities, blob, extra_classes)` — `[n][Result.Success(DSUR)]` with non-empty `updatedEntities`; emits the enum prefix first so the string table cannot shift.
 - `result_success(value)` — `[n][Result.Success(value)]` without a DSUR wrapper.
 
-Limitations: `Unserializer` does not implement `w`; `r` object references are not emitted.
+Limitations: `Unserializer` reads both enum forms — `j` keeps the constructor index, `w` keeps the constructor name; `r` object references are not emitted.
 
 ## tools/hxinflate.py
 
