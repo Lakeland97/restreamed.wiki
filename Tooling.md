@@ -3,7 +3,7 @@
 Python 3.9 or newer, standard library only, run from the repository root. The tests drive the mock; none
 starts the game. The index below covers the parts used by the investigation; the public toolset also
 includes `tools/patch_client.py` (byte-verified profiles), `tools/registry_server.py` (server list,
-heartbeats, liveness probes) and `tools/overlay/` (out-of-process UI for unpatched clients).
+heartbeats, liveness probes) and `tools/overlay/` (native in-process UI, injected into an unpatched client).
 
 ## Every published tool
 
@@ -27,7 +27,7 @@ the investigation leans on most.
 | `tools/memdump.py` | hexdump arbitrary addresses out of a minidump |
 | `tools/unwind.py`, `tools/stackscan.py`, `tools/throwscan.py`, `tools/u16scan.py` | analysis helpers for a dump or an image |
 | `tools/frida_mod_banner_watch.py`, `tools/frida_mod_truth.py` | probe scripts: print the mod a banner shows, or watch the banner and poll the mod arrays in one attach with a verdict |
-| `tools/overlay/` | out-of-process overlay for unpatched clients |
+| `tools/overlay/` | native in-process overlay for unpatched clients (injected DLL) |
 
 ## mock_appserver.py
 
