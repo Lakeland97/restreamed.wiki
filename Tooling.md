@@ -51,7 +51,7 @@ Structure:
 - `HANDSHAKE` — the `doHandshake` config, including `m_drm` as an `HxEnum`.
 - `SESSION_CTX` — the session context and account record (plus `pgsToken`); merged from `GUL_CTX_EXTRA`, reduced by `GUL_CTX_MINIMAL`, fields dropped by `GUL_CTX_DROP`.
 - `PGS_PARTY` — the generic party blob.
-- `OP_REPLIES` — 31 named ops. Anything else receives `handshake_result_dsur(None)`, a generic success.
+- `OP_REPLIES` — 19 named ops. Anything else receives `handshake_result_dsur(None)`, a generic success.
 - `_dsur(payload)` — branch A by default, branch B when `GUL_DSUR_B` is set or the current op is in `GUL_DSUR_B_OPS`.
 - `do_POST` — routes `/remoting/<conn>/<op>`, the JSON legs, and the `{}` catch-all.
 
