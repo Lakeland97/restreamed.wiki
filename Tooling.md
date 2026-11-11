@@ -51,7 +51,7 @@ Structure:
 - `HANDSHAKE` — the `doHandshake` config, including `m_drm` as an `HxEnum`.
 - `SESSION_CTX` — the session context and account record (plus `pgsToken`); merged from `GUL_CTX_EXTRA`, reduced by `GUL_CTX_MINIMAL`, fields dropped by `GUL_CTX_DROP`.
 - `PGS_PARTY` — the generic party blob.
-- `OP_REPLIES` — 19 named ops. Anything else receives `handshake_result_dsur(None)`, a generic success.
+- `OP_REPLIES` — 31 named ops. Anything else receives `handshake_result_dsur(None)`, a generic success.
 - `_dsur(payload)` — branch A by default, branch B when `GUL_DSUR_B` is set or the current op is in `GUL_DSUR_B_OPS`.
 - `do_POST` — routes `/remoting/<conn>/<op>`, the JSON legs, and the `{}` catch-all.
 
@@ -73,7 +73,7 @@ The `_RAW` knobs take wire text, not JSON. Passing `["x"]` emits literal bracket
 
 Wire-format serializer/deserializer and builders.
 
-- Tokens: `n t f z i d k m p y R o g a h u r x b h`.
+- Tokens read: `n t f z i d k m p y R o g a h u x b h` (`r` object references are neither emitted nor read).
 - `Serializer.value()`: dict → anonymous object or StringMap; list → array with `u<n>` null runs; `str` → `y<len>:`; `HxEnum` → `j…` (type name as a `y` string, then `:<constructor index>:<arg count>` + args; the hand-built handshake prefixes use the other accepted form, `w<typeName><constructorName>:<arg count>` + args); `HxClass`/`HxInstance` → declarations + `T<idx>:`.
 - `RawFragment` splices verbatim wire text. It is a `str` subclass, so its check precedes the String branch.
 - `handshake_response(config)` — `[V decl][Result.Success(T0 instance)]`.
