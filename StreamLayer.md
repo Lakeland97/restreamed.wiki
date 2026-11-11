@@ -128,7 +128,9 @@ none is:
 ```
 
 The `host-mod` overlay polls this route and writes the id into the shared cell its cave reads, which is why the
-game applies the service's current mod without any new endpoint in the client.
+game applies the service's current mod without any new endpoint in the client. The poller is configured with
+`stream_host`/`stream_port`/`stream_channel` in the overlay ini ([Overlay](Overlay#configuration)); with no channel
+set it does nothing.
 
 The mock serves both rotation routes unconditionally: they are a pure function of `GUL_ROTATION_SEED` and the
 instant asked for. `GUL_STREAM=1` gates only the **channel list** (`live_channels`) that the home menu renders,

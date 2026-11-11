@@ -19,10 +19,10 @@ the menu is untouched.
 
 ## Servers
 
-The panel fetches a plain-text registry over HTTP (`overlay.ini`: `host`, `port`, `path`). The
-repository ships a minimal registry in `tools/registry_server.py`: it serves the list, accepts
-`POST /heartbeat` from a running server, drops entries older than `--ttl`, and with `--probe` also
-TCP-connects to each entry so dead hosts disappear. List format:
+The panel fetches a plain-text registry over HTTP. The repository ships a minimal registry in
+`tools/registry_server.py`: it serves the list, accepts `POST /heartbeat` from a running server,
+drops entries older than `--ttl`, and with `--probe` also TCP-connects to each entry so dead hosts
+disappear. List format:
 
 ```
 Lab Server Alpha|127.0.0.1:7777|3|16
@@ -34,6 +34,20 @@ The third and fourth fields are optional player counts; when present the row rea
 
 Selecting a row calls the same native travel the joiner uses (`FUN_14148FA60` with an `FString`,
 `num = len + 1`, zeroed `FGuid`), so the client connects to the chosen host.
+
+## Configuration
+
+One ini file, read at startup and re-read every ten seconds. Its path is the `OVERLAY_INI`
+environment variable, or `C:\Users\Public\overlay.ini` when unset (not the working directory).
+One `name=value` per line:
+
+| keys | default | meaning |
+|---|---|---|
+| `host`, `port`, `path` | `192.168.64.1`, `8099`, `/servers.txt` | the registry the server panel lists |
+| `stream_host`, `stream_port` | `192.168.64.1`, `8096` | the stream service the mod poller reads |
+| `stream_channel` | empty | channel polled at `/channels/<channel>/mods/current`; empty disables the poller |
+
+The registry is re-fetched every ten seconds; the stream poll runs once a second.
 
 ## Loading screen
 
