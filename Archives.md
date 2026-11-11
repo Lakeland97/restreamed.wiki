@@ -53,6 +53,10 @@ class), so the reward branch adds nothing. The unpatched wardrobe is therefore t
 `all-cosmetics` swaps the inventory getter (file `0xA83E47`) so the list and the owned flag see all 240,
 and includes the null-id guard so the slot pages open.
 
+The asset carries 241 `item_cos_*` templates; the game's own list has 240, because one creator-promo item
+(`item_cos_feet_24`, "OMGitsfirefoxx's Boots", with its own male/female meshes) is not in it. The patched
+wardrobe therefore shows the listed 240, not 241.
+
 Selecting an item used to crash: the click handler checks the clothing index against the list length
 and then fetches the item without re-checking, so a stale or out-of-range index null-dereferences at
 `+0x58`. `all-cosmetics-equip` installs two caves — the pick returns the game's own "nothing changed"
