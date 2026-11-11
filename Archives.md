@@ -44,10 +44,14 @@ The HOME character is dressed by the patch set's `home-model` profile. Without i
 dresses the `head` component and the per-slot sync immediately clears it (`SetSkeletalMesh(null)` at
 `0x1405E7BBF`), leaving 32 `No SkeletalMesh` warnings and no body.
 
-The wardrobe list is `awardable ∪ inventory-owned`: 19 awardable ids (all already owned) and 48
-inventory entries, out of 240 cosmetic ids in the asset. `all-cosmetics` swaps the inventory getter
-(file `0xA83E47`) so the list and the owned flag see all 240, and includes the null-id guard so the slot
-pages open.
+The wardrobe list is `awardable ∪ inventory-owned`: 48 inventory entries out of 240 cosmetic ids in
+the asset. The pack-reward walk (`pack_list` → `treasure` → reward → item) reaches 19 cosmetic ids, but
+10 of those are already starting items and the other 9 are taunts, and the per-item test requires a
+`CosmeticItemComponent` that the shipped item templates never carry (the components they do carry, such
+as `ClothingComponent` and `TauntAnimationComponent`, derive from it, but the lookup matches the exact
+class), so the reward branch adds nothing. The unpatched wardrobe is therefore the inventory's 48.
+`all-cosmetics` swaps the inventory getter (file `0xA83E47`) so the list and the owned flag see all 240,
+and includes the null-id guard so the slot pages open.
 
 Selecting an item used to crash: the click handler checks the clothing index against the list length
 and then fetches the item without re-checking, so a stale or out-of-range index null-dereferences at
