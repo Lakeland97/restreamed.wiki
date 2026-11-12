@@ -1,6 +1,7 @@
 # Tooling
 
-Python 3.9 or newer, standard library only, run from the repository root. The tests drive the mock; none
+Python 3.9 or newer, run from the repository root; everything uses only the standard library except the two
+Frida probes (`frida_mod_banner_watch`, `frida_mod_truth`), which need the `frida` package when run. The tests drive the mock; none
 starts the game. The index below covers the parts used by the investigation; the public toolset also
 includes `tools/patch_client.py` (byte-verified profiles), `tools/registry_server.py` (server list,
 heartbeats, liveness probes) and `tools/overlay/` (native in-process UI, injected into an unpatched client).
