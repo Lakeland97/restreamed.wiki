@@ -154,8 +154,8 @@ or cookie rather than its address, and keeps it stable across that session's ope
 
 ## Profile to patch matrix
 
-Generated from `tools/patch_client.py`; the tool is authoritative if this table drifts, and
-`scripts/check_patch_matrix.py` fails when it does. A site named `…_hook` is a byte patch at a site; a cave is
+Generated from `tools/patch_client.py`; the tool is authoritative if this table drifts, and the
+matrix is compared against the tool's own profiles before each publish. A site named `…_hook` is a byte patch at a site; a cave is
 the injected stub space it jumps into.
 
 | profile | byte sites | caves |
