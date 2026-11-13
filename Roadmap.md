@@ -47,16 +47,18 @@ The client half is measured. The replicated `AppliedMod` arrays — `ActiveModsR
 `QueuedModsRep` — read empty while a mod is visibly running, and a direct write raises no replication
 delta, so they are not the lever. The live mod state is scripted Haxe state (`m_activeMods`,
 `modAppliedEvent`), surfaced through the `sl.ui.hud.AppliedModIndicator` card, and the selector is the
-game-mode `ModGroupComponent` with its countdown and `queueActivateNextMod`. What remains is to steer
-that component, so the game's own apply-and-replicate path stays intact.
+game-mode `ModGroupComponent` with its countdown and `queueActivateNextMod`. A tested in-process patch now does
+exactly the steering this paragraph asked for: it hooks the game's own `applyMod` call in `activateRandomMod` and
+hands it a chosen id, with the apply-and-replicate path untouched ([StreamLayer](StreamLayer#a-tested-in-process-path-experimental)).
+What remains there is when to fire and whether the experimental profile ships.
 
 Status: research. See [OpenProblems](OpenProblems) item 4.
 
 This is also the front door to hosting: on a stock client, HOME -> PLAY -> NEW MATCH opens a
 "READY TO HOST STREAMLINE?" panel whose only action is `LOG INTO STREAMOTE`, so a party on the service
 is the prerequisite for creating a match. The direct `?listen` boot used by the patches is a workaround
-for that gate; the host still has to pass the launcher check and reach the mock login (`host-play`), and
-then a joiner is accepted and the match replicates to both peers.
+for that gate; the host still has to pass the launcher check (`host-play`). It does not log in to the mock — the
+listen match starts from the `?listen` boot URL — but a joiner is accepted and the match replicates to both peers.
 
 The travel call behind that panel is not a missing capability: `UWorld.serverTravel` takes an hxcpp string
 handle, which the wrapper decodes by adding the `0x18` payload offset to an even handle (or clearing the tag
